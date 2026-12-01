@@ -233,12 +233,24 @@
       font-size: 0.9rem;
     }
 
-    /* Spacious Full-Width Search Results List */
+    .search-results-header {
+      margin-top: 0.9rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Full-Width Search Results List — Unlimited & Scrollable */
     .search-results-list {
-      margin-top: 1rem;
+      margin-top: 0.6rem;
       display: flex;
       flex-direction: column;
       gap: 0.6rem;
+      max-height: 460px;
+      overflow-y: auto;
+      padding-right: 0.25rem;
     }
     .search-result-row {
       background: var(--bg);
@@ -597,7 +609,8 @@
           </select>
         </div>
 
-        <!-- Full-Width Readable Search Matches -->
+        <!-- Full-Width Readable Search Matches (All matching items, no cap) -->
+        <div id="searchResultsHeader" class="search-results-header" style="display:none;"></div>
         <div class="search-results-list" id="searchResultsList"></div>
       </div>
 
@@ -998,15 +1011,29 @@
         return true;
       });
 
-      // 1. Render Full-Width Search Results (No Chinese text, clear category & number badges)
+      // 1. Render ALL Full-Width Search Results (No limit, exact matches boosted to top)
+      const resultsHeader = document.getElementById("searchResultsHeader");
       const resultsList = document.getElementById("searchResultsList");
       if (queryNorm.length > 0 || activeCat !== "ALL") {
-        const matches = filteredDishes.slice(0, 12);
+        const allMatches = [...filteredDishes].sort((a, b) => {
+          const aExact = a.key === queryNorm || a.itemNos.has(query) ? 1 : 0;
+          const bExact = b.key === queryNorm || b.itemNos.has(query) ? 1 : 0;
+          if (bExact !== aExact) return bExact - aExact;
 
-        if (matches.length === 0) {
+          const aStarts = queryNorm.length > 0 && a.key.startsWith(queryNorm) ? 1 : 0;
+          const bStarts = queryNorm.length > 0 && b.key.startsWith(queryNorm) ? 1 : 0;
+          if (bStarts !== aStarts) return bStarts - aStarts;
+
+          return a.nameEn.localeCompare(b.nameEn);
+        });
+
+        resultsHeader.style.display = "block";
+        resultsHeader.textContent = `Showing all ${allMatches.length} matching item${allMatches.length !== 1 ? 's' : ''}`;
+
+        if (allMatches.length === 0) {
           resultsList.innerHTML = `<div style="color:var(--muted); font-size:0.88rem; padding:0.4rem 0;">No ${selectedCuisine} dishes matching your filter.</div>`;
         } else {
-          resultsList.innerHTML = matches.map(d => {
+          resultsList.innerHTML = allMatches.map(d => {
             const safeLabel = d.nameEn.replace(/'/g, "\\'");
             const spreadHtml = d.offerCount > 1 && d.spread > 0.009
               ? `<span class="spread-badge">£${d.minPrice.toFixed(2)} – £${d.maxPrice.toFixed(2)} (Save £${d.spread.toFixed(2)})</span>`
@@ -1032,6 +1059,7 @@
           }).join("");
         }
       } else {
+        resultsHeader.style.display = "none";
         resultsList.innerHTML = "";
       }
 
