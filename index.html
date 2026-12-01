@@ -21,6 +21,8 @@
       --red: #f87171;
       --red-bg: rgba(239, 68, 68, 0.14);
       --spice: #fb923c;
+      --cat: #a78bfa;
+      --cat-bg: rgba(167, 139, 250, 0.14);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -194,10 +196,10 @@
     }
     .search-controls {
       display: grid;
-      grid-template-columns: 1fr auto;
+      grid-template-columns: 1fr auto auto;
       gap: 0.75rem;
     }
-    @media (max-width: 680px) {
+    @media (max-width: 820px) {
       .search-controls { grid-template-columns: 1fr; }
     }
     .search-input-wrap { position: relative; }
@@ -261,17 +263,12 @@
       color: var(--text);
       line-height: 1.35;
     }
-    .sr-zh {
-      color: var(--muted);
-      font-size: 0.88rem;
-      margin-left: 0.4rem;
-    }
     .sr-sub {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 0.5rem;
-      margin-top: 0.3rem;
+      margin-top: 0.35rem;
       font-size: 0.82rem;
       color: var(--muted);
     }
@@ -280,6 +277,32 @@
       align-items: center;
       gap: 0.85rem;
       flex-shrink: 0;
+    }
+
+    /* Badges */
+    .tag-cat {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--cat);
+      background: var(--cat-bg);
+      padding: 0.12rem 0.5rem;
+      border-radius: 0.25rem;
+      text-transform: capitalize;
+    }
+    .tag-num {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: rgba(148, 163, 184, 0.12);
+      padding: 0.12rem 0.45rem;
+      border-radius: 0.25rem;
+    }
+    .tag-spice {
+      font-size: 0.72rem;
+      color: var(--spice);
+      background: rgba(251, 146, 60, 0.12);
+      padding: 0.12rem 0.45rem;
+      border-radius: 0.25rem;
     }
 
     /* Price Spread & Difference Badges */
@@ -500,13 +523,6 @@
     .price-main { font-weight: 700; font-size: 0.92rem; }
     .price-delta { font-size: 0.7rem; font-weight: 700; opacity: 0.9; }
 
-    .tag-spice {
-      font-size: 0.72rem;
-      color: var(--spice);
-      background: rgba(251, 146, 60, 0.12);
-      padding: 0.12rem 0.45rem;
-      border-radius: 0.25rem;
-    }
     .empty-msg {
       text-align: center;
       padding: 2rem 1rem;
@@ -572,6 +588,9 @@
               oninput="renderStage2()"
             />
           </div>
+          <select id="categoryFilter" onchange="renderStage2()">
+            <option value="ALL">All Categories</option>
+          </select>
           <select id="statusFilter" onchange="renderStage2()">
             <option value="ALL">Open & Closed Takeaways</option>
             <option value="OPEN">Open Right Now Only</option>
@@ -729,7 +748,7 @@
 
       try {
         const dataRows = await fetchTab("DATA");
-        // Col A2:A = foodType, Col B = name, Col C = location, Col D = phone, Col E = opening, Col F = closing, Col G = closed, Col H = sheet
+        // DATA sheet: Col A = foodType, Col B = name, Col C = location, Col D = phone, Col E = opening, Col F = closing, Col G = closed, Col H = sheet
         takeaways = dataRows.slice(1).map(r => ({
           foodType: (r[0] || "").trim(),
           name: (r[1] || "").trim(),
@@ -745,12 +764,19 @@
         await Promise.all(takeaways.map(async (t) => {
           try {
             const rows = await fetchTab(t.sheet);
+            // Menu sheet:
+            // Col A (0) = Category name (beef, chicken, etc)
+            // Col B (1) = Menu Number (1, 4, 15b etc)
+            // Col C (2) = Dish Name (English)
+            // Col D (3) = Dish Name (Chinese - ignored)
+            // Col E (4) = Notes / Spice Level
+            // Col F (5) = Price
             menus[t.sheet] = rows.slice(1).map(r => ({
-              itemNo: r[0] || "",
-              nameEn: r[1] || "",
-              nameZh: r[2] || "",
-              notes: r[3] || "",
-              price: parseFloat((r[4] || "").replace(/[^0-9.]/g, ""))
+              category: (r[0] || "").trim(),
+              itemNo: (r[1] || "").trim(),
+              nameEn: (r[2] || "").trim(),
+              notes: (r[4] || "").trim(),
+              price: parseFloat((r[5] || "").replace(/[^0-9.]/g, ""))
             })).filter(item => item.nameEn && !isNaN(item.price));
           } catch (err) {
             console.warn(`Could not load sheet ${t.sheet}:`, err);
@@ -797,7 +823,8 @@
       basket = [];
       showAllDishes = false;
       document.getElementById("searchInput").value = "";
-      document.getElementById("searchInput").placeholder = `Search ${cuisine} dishes (e.g., Crispy Beef, Fried Rice, Chips)...`;
+      document.getElementById("searchInput").placeholder = `Search ${cuisine} dishes or menu numbers...`;
+      document.getElementById("categoryFilter").value = "ALL";
       document.getElementById("toggleLimitBtn").textContent = "Show All Dishes";
 
       document.getElementById("stage1View").style.display = "none";
@@ -882,6 +909,8 @@
       const query = document.getElementById("searchInput").value.trim();
       const queryNorm = normalizeDishName(query);
       const statusFilter = document.getElementById("statusFilter").value;
+      const catSelect = document.getElementById("categoryFilter");
+      const selectedCat = catSelect.value;
 
       // Filter strictly by the chosen cuisine first
       const cuisineTakeaways = takeaways.filter(t => {
@@ -889,6 +918,24 @@
         if (statusFilter === "OPEN" && !getOpenStatus(t).isOpen) return false;
         return true;
       });
+
+      // Collect all categories available in this cuisine's menus (Col A)
+      const categorySet = new Set();
+      cuisineTakeaways.forEach(t => {
+        (menus[t.sheet] || []).forEach(item => {
+          if (item.category) categorySet.add(item.category);
+        });
+      });
+
+      const sortedCats = Array.from(categorySet).sort((a, b) => a.localeCompare(b));
+      catSelect.innerHTML = `<option value="ALL">All Categories (${sortedCats.length})</option>` +
+        sortedCats.map(c => `<option value="${c}">${c}</option>`).join("");
+      if (sortedCats.includes(selectedCat)) {
+        catSelect.value = selectedCat;
+      } else {
+        catSelect.value = "ALL";
+      }
+      const activeCat = catSelect.value;
 
       // Build unified dish list ONLY for this cuisine
       const dishMap = new Map();
@@ -898,15 +945,17 @@
           if (!dishMap.has(key)) {
             dishMap.set(key, {
               key,
+              category: item.category,
+              itemNos: new Set(),
               nameEn: item.nameEn,
-              nameZh: item.nameZh,
               notes: item.notes,
               prices: {},
               offerCount: 0
             });
           }
           const entry = dishMap.get(key);
-          if (!entry.nameZh && item.nameZh) entry.nameZh = item.nameZh;
+          if (!entry.category && item.category) entry.category = item.category;
+          if (item.itemNo) entry.itemNos.add(item.itemNo);
           if (!entry.notes && item.notes) entry.notes = item.notes;
           if (entry.prices[t.sheet] === undefined) {
             entry.prices[t.sheet] = item.price;
@@ -921,25 +970,41 @@
         const minPrice = vals.length ? Math.min(...vals) : 0;
         const maxPrice = vals.length ? Math.max(...vals) : 0;
         const spread = maxPrice - minPrice;
-        return { ...d, minPrice, maxPrice, spread };
+        return {
+          ...d,
+          itemNoList: Array.from(d.itemNos).join(", "),
+          minPrice,
+          maxPrice,
+          spread
+        };
       }).sort((a, b) => {
-        // Largest comparisons first, then largest price difference
         if (b.offerCount !== a.offerCount) return b.offerCount - a.offerCount;
         if (b.spread !== a.spread) return b.spread - a.spread;
         return a.nameEn.localeCompare(b.nameEn);
       });
 
-      // 1. Render Full-Width Search Results (No truncated names)
+      // Filter by category and search query
+      const filteredDishes = allDishes.filter(d => {
+        if (activeCat !== "ALL" && (d.category || "").toLowerCase() !== activeCat.toLowerCase()) {
+          return false;
+        }
+        if (queryNorm.length > 0) {
+          const matchesName = d.key.includes(queryNorm);
+          const matchesNo = d.itemNoList.toLowerCase().includes(query.toLowerCase());
+          const matchesCat = (d.category || "").toLowerCase().includes(query.toLowerCase());
+          const matchesNotes = (d.notes || "").toLowerCase().includes(query.toLowerCase());
+          return matchesName || matchesNo || matchesCat || matchesNotes;
+        }
+        return true;
+      });
+
+      // 1. Render Full-Width Search Results (No Chinese text, clear category & number badges)
       const resultsList = document.getElementById("searchResultsList");
-      if (queryNorm.length > 0) {
-        const matches = allDishes.filter(d =>
-          d.key.includes(queryNorm) ||
-          (d.nameZh && d.nameZh.includes(query)) ||
-          (d.notes && d.notes.toLowerCase().includes(query.toLowerCase()))
-        ).slice(0, 10);
+      if (queryNorm.length > 0 || activeCat !== "ALL") {
+        const matches = filteredDishes.slice(0, 12);
 
         if (matches.length === 0) {
-          resultsList.innerHTML = `<div style="color:var(--muted); font-size:0.88rem; padding:0.4rem 0;">No ${selectedCuisine} dishes matching "${query}".</div>`;
+          resultsList.innerHTML = `<div style="color:var(--muted); font-size:0.88rem; padding:0.4rem 0;">No ${selectedCuisine} dishes matching your filter.</div>`;
         } else {
           resultsList.innerHTML = matches.map(d => {
             const safeLabel = d.nameEn.replace(/'/g, "\\'");
@@ -950,12 +1015,11 @@
             return `
               <div class="search-result-row">
                 <div class="sr-details">
-                  <div class="sr-title">
-                    ${d.nameEn}
-                    ${d.nameZh ? `<span class="sr-zh">${d.nameZh}</span>` : ""}
-                  </div>
+                  <div class="sr-title">${d.nameEn}</div>
                   <div class="sr-sub">
-                    <span>Available at ${d.offerCount} of ${cuisineTakeaways.length} ${selectedCuisine} takeaways</span>
+                    ${d.category ? `<span class="tag-cat">${d.category}</span>` : ""}
+                    ${d.itemNoList ? `<span class="tag-num">#${d.itemNoList}</span>` : ""}
+                    <span>At ${d.offerCount} of ${cuisineTakeaways.length} takeaways</span>
                     ${d.notes ? `<span class="tag-spice">${d.notes}</span>` : ""}
                   </div>
                 </div>
@@ -974,19 +1038,14 @@
       // 2. Render Basket & Ranked Takeaway Totals
       renderBasket(cuisineTakeaways);
 
-      // 3. Render Main Comparison Table with Clear Price Differences
-      let displayedDishes = allDishes;
-      if (queryNorm.length > 0) {
-        displayedDishes = allDishes.filter(d =>
-          d.key.includes(queryNorm) ||
-          (d.nameZh && d.nameZh.includes(query)) ||
-          (d.notes && d.notes.toLowerCase().includes(query.toLowerCase()))
-        );
-        document.getElementById("tableSectionTitle").textContent = `${selectedCuisine} Search Results (${displayedDishes.length})`;
+      // 3. Render Main Comparison Table
+      let displayedDishes = filteredDishes;
+      if (queryNorm.length > 0 || activeCat !== "ALL") {
+        document.getElementById("tableSectionTitle").textContent = `${selectedCuisine} Matching Dishes (${displayedDishes.length})`;
       } else {
         document.getElementById("tableSectionTitle").textContent = `Top ${selectedCuisine} Comparisons`;
         if (!showAllDishes) {
-          displayedDishes = allDishes.slice(0, 15);
+          displayedDishes = filteredDishes.slice(0, 15);
         }
       }
 
@@ -1015,11 +1074,10 @@
               <button class="ghost" style="padding:0.35rem 0.6rem; font-size:0.8rem;" onclick="addToBasket('${safeLabel}')">+ Add</button>
             </td>
             <td>
-              <div class="sr-title" style="font-size:0.94rem;">
-                ${d.nameEn}
-                ${d.nameZh ? `<span class="sr-zh">${d.nameZh}</span>` : ""}
-              </div>
+              <div class="sr-title" style="font-size:0.94rem;">${d.nameEn}</div>
               <div class="sr-sub">
+                ${d.category ? `<span class="tag-cat">${d.category}</span>` : ""}
+                ${d.itemNoList ? `<span class="tag-num">#${d.itemNoList}</span>` : ""}
                 ${hasSpread
                   ? `<span class="spread-badge">Save £${d.spread.toFixed(2)} (£${d.minPrice.toFixed(2)} – £${d.maxPrice.toFixed(2)})</span>`
                   : `<span class="spread-badge flat">Same price (£${d.minPrice.toFixed(2)})</span>`
