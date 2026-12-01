@@ -335,7 +335,7 @@
     /* Workspace Grid */
     .workspace {
       display: grid;
-      grid-template-columns: 400px 1fr;
+      grid-template-columns: 420px 1fr;
       gap: 1.5rem;
       align-items: start;
     }
@@ -403,12 +403,12 @@
     .qty-val { font-size: 0.88rem; font-weight: 700; min-width: 20px; text-align: center; }
 
     .totals-heading {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--muted);
-      margin-bottom: 0.65rem;
+      margin: 1rem 0 0.6rem;
     }
     .total-card {
       background: var(--bg);
@@ -420,6 +420,10 @@
     .total-card.winner {
       border-color: var(--green);
       background: linear-gradient(180deg, rgba(16, 185, 129, 0.1), var(--bg));
+    }
+    .total-card.partial {
+      border-style: dashed;
+      opacity: 0.92;
     }
     .total-top {
       display: flex;
@@ -442,6 +446,7 @@
     }
     .total-diff.cheapest { color: var(--green); }
     .total-diff.more { color: var(--red); }
+    .total-diff.partial-note { color: var(--amber); }
 
     .badge-row {
       display: flex;
@@ -458,6 +463,16 @@
     .pill-green { background: var(--green-bg); color: var(--green); }
     .pill-amber { background: var(--amber-bg); color: var(--amber); }
     .pill-red { background: var(--red-bg); color: var(--red); }
+
+    .missing-callout {
+      margin-top: 0.55rem;
+      padding: 0.45rem 0.65rem;
+      border-radius: 0.45rem;
+      background: var(--amber-bg);
+      color: var(--amber);
+      font-size: 0.78rem;
+      line-height: 1.4;
+    }
 
     details.breakdown {
       margin-top: 0.6rem;
@@ -702,27 +717,41 @@
         .trim();
     }
 
+    // Extract core dish tokens ignoring neutral connector words (with, in, and, the, sauce, style)
+    function getCoreTokens(name) {
+      const stopWords = new Set(["with", "and", "the", "in", "of", "on", "style", "sauce"]);
+      return normalizeDishName(name)
+        .split(" ")
+        .filter(w => w.length > 0 && !stopWords.has(w));
+    }
+
+    // Strict matcher:
+    // 1. Exact normalized match
+    // 2. Identical core words in a different order (e.g. "Crispy Shredded Beef" vs "Shredded Crispy Beef")
+    // NEVER matches "Fried Rice" to "Chicken Fried Rice" because extra ingredient tokens disqualify it.
     function findBestMenuMatch(menuItems, targetLabel) {
       const targetNorm = normalizeDishName(targetLabel);
+
+      // 1. Exact match
       const exact = menuItems.find(m => normalizeDishName(m.nameEn) === targetNorm);
       if (exact) return { item: exact, matchType: "exact" };
 
-      const targetWords = targetNorm.split(" ").filter(w => w.length > 2 && !["with", "and", "the"].includes(w));
-      if (targetWords.length === 0) return null;
+      // 2. True word-order / minor phrasing equivalent (100% of core tokens must match both ways)
+      const targetTokens = getCoreTokens(targetLabel);
+      if (targetTokens.length === 0) return null;
 
-      let bestItem = null;
-      let bestScore = 0;
-      menuItems.forEach(m => {
-        const candidateWords = normalizeDishName(m.nameEn).split(" ");
-        const matches = targetWords.filter(w => candidateWords.includes(w)).length;
-        const score = matches / Math.max(targetWords.length, candidateWords.length);
-        if (score > bestScore && score >= 0.5) {
-          bestScore = score;
-          bestItem = m;
-        }
+      const targetSorted = [...targetTokens].sort().join("|");
+      const reordered = menuItems.find(m => {
+        const candTokens = getCoreTokens(m.nameEn);
+        if (candTokens.length !== targetTokens.length) return false;
+        return [...candTokens].sort().join("|") === targetSorted;
       });
 
-      return bestItem ? { item: bestItem, matchType: "similar" } : null;
+      if (reordered) {
+        return { item: reordered, matchType: "similar" };
+      }
+
+      return null;
     }
 
     function getOpenStatus(t) {
@@ -761,7 +790,6 @@
 
       try {
         const dataRows = await fetchTab("DATA");
-        // DATA sheet: Col A = foodType, Col B = name, Col C = location, Col D = phone, Col E = opening, Col F = closing, Col G = closed, Col H = sheet
         takeaways = dataRows.slice(1).map(r => ({
           foodType: (r[0] || "").trim(),
           name: (r[1] || "").trim(),
@@ -777,13 +805,7 @@
         await Promise.all(takeaways.map(async (t) => {
           try {
             const rows = await fetchTab(t.sheet);
-            // Menu sheet:
-            // Col A (0) = Category name (beef, chicken, etc)
-            // Col B (1) = Menu Number (1, 4, 15b etc)
-            // Col C (2) = Dish Name (English)
-            // Col D (3) = Dish Name (Chinese - ignored)
-            // Col E (4) = Notes / Spice Level
-            // Col F (5) = Price
+            // Col A (0) = Category, Col B (1) = Menu Number, Col C (2) = Dish Name (English), Col D (3) = Ignored, Col E (4) = Notes, Col F (5) = Price
             menus[t.sheet] = rows.slice(1).map(r => ({
               category: (r[0] || "").trim(),
               itemNo: (r[1] || "").trim(),
@@ -925,14 +947,12 @@
       const catSelect = document.getElementById("categoryFilter");
       const selectedCat = catSelect.value;
 
-      // Filter strictly by the chosen cuisine first
       const cuisineTakeaways = takeaways.filter(t => {
         if (t.foodType !== selectedCuisine) return false;
         if (statusFilter === "OPEN" && !getOpenStatus(t).isOpen) return false;
         return true;
       });
 
-      // Collect all categories available in this cuisine's menus (Col A)
       const categorySet = new Set();
       cuisineTakeaways.forEach(t => {
         (menus[t.sheet] || []).forEach(item => {
@@ -950,7 +970,6 @@
       }
       const activeCat = catSelect.value;
 
-      // Build unified dish list ONLY for this cuisine
       const dishMap = new Map();
       cuisineTakeaways.forEach(t => {
         (menus[t.sheet] || []).forEach(item => {
@@ -977,7 +996,6 @@
         });
       });
 
-      // Compute min, max, and price difference for every dish
       const allDishes = Array.from(dishMap.values()).map(d => {
         const vals = Object.values(d.prices).filter(p => typeof p === "number" && !isNaN(p));
         const minPrice = vals.length ? Math.min(...vals) : 0;
@@ -996,7 +1014,6 @@
         return a.nameEn.localeCompare(b.nameEn);
       });
 
-      // Filter by category and search query
       const filteredDishes = allDishes.filter(d => {
         if (activeCat !== "ALL" && (d.category || "").toLowerCase() !== activeCat.toLowerCase()) {
           return false;
@@ -1011,7 +1028,7 @@
         return true;
       });
 
-      // 1. Render ALL Full-Width Search Results (No limit, exact matches boosted to top)
+      // 1. Render ALL Full-Width Search Results (No limit)
       const resultsHeader = document.getElementById("searchResultsHeader");
       const resultsList = document.getElementById("searchResultsList");
       if (queryNorm.length > 0 || activeCat !== "ALL") {
@@ -1149,6 +1166,72 @@
       }).join("");
     }
 
+    function renderBasketCard(c, isWinner, lowestCompleteTotal) {
+      const isComplete = c.missingItems.length === 0;
+      let diffHtml = "";
+
+      if (isComplete && lowestCompleteTotal !== null) {
+        const diff = c.total - lowestCompleteTotal;
+        diffHtml = diff < 0.009
+          ? `<div class="total-diff cheapest">CHEAPEST FULL BASKET</div>`
+          : `<div class="total-diff more">+£${diff.toFixed(2)} more</div>`;
+      } else if (!isComplete) {
+        diffHtml = `<div class="total-diff partial-note">Partial total (${c.matchedCount}/${basket.length} items)</div>`;
+      }
+
+      const missingNoticeHtml = !isComplete
+        ? `<div class="missing-callout">
+             <strong>Not included in total:</strong> Nothing equivalent on menu for <strong>${c.missingItems.join(", ")}</strong>.
+           </div>`
+        : "";
+
+      return `
+        <div class="total-card ${isWinner ? 'winner' : ''} ${!isComplete ? 'partial' : ''}">
+          <div class="total-top">
+            <div>
+              <div class="takeaway-name">${c.takeaway.name}</div>
+              <div class="takeaway-sub">${c.takeaway.location} • ${c.takeaway.phone}</div>
+            </div>
+            <div class="total-price-box">
+              <div class="total-price">£${c.total.toFixed(2)}</div>
+              ${diffHtml}
+            </div>
+          </div>
+
+          <div class="badge-row">
+            <span class="pill ${c.status.isOpen ? 'pill-green' : 'pill-red'}">${c.status.label}</span>
+            ${isComplete
+              ? `<span class="pill pill-green">All ${basket.length} items available</span>`
+              : `<span class="pill pill-amber">${c.missingItems.length} item${c.missingItems.length > 1 ? 's' : ''} unavailable</span>`
+            }
+          </div>
+
+          ${missingNoticeHtml}
+
+          <details class="breakdown" ${!isComplete ? 'open' : ''}>
+            <summary>View item breakdown</summary>
+            <div class="breakdown-list">
+              ${c.lines.map(l => {
+                if (l.matchType === "missing") {
+                  return `<div class="breakdown-line" style="color:var(--amber);">
+                    <span>${l.qty}× ${l.requested}</span>
+                    <span>Not on menu (excluded)</span>
+                  </div>`;
+                }
+                const label = l.matchType === "similar"
+                  ? `${l.qty}× ${l.matchedName} <em style="color:var(--accent);">(reworded match)</em>`
+                  : `${l.qty}× ${l.matchedName}`;
+                return `<div class="breakdown-line">
+                  <span>${label}</span>
+                  <span>£${l.cost.toFixed(2)}</span>
+                </div>`;
+              }).join("")}
+            </div>
+          </details>
+        </div>
+      `;
+    }
+
     function renderBasket(cuisineTakeaways) {
       const countEl = document.getElementById("basketCount");
       const clearBtn = document.getElementById("clearBasketBtn");
@@ -1171,7 +1254,7 @@
         const menuItems = menus[t.sheet] || [];
         let total = 0;
         let matchedCount = 0;
-        let similarCount = 0;
+        const missingItems = [];
         const lines = [];
 
         basket.forEach(bItem => {
@@ -1180,7 +1263,6 @@
             const lineCost = match.item.price * bItem.qty;
             total += lineCost;
             matchedCount += 1;
-            if (match.matchType === "similar") similarCount += 1;
             lines.push({
               requested: bItem.label,
               matchedName: match.item.nameEn,
@@ -1189,6 +1271,7 @@
               cost: lineCost
             });
           } else {
+            missingItems.push(bItem.label);
             lines.push({
               requested: bItem.label,
               matchedName: null,
@@ -1204,21 +1287,22 @@
           status: getOpenStatus(t),
           total,
           matchedCount,
-          missingCount: basket.length - matchedCount,
-          similarCount,
+          missingItems,
           lines
         };
       });
 
-      comparisons.sort((a, b) => {
-        if (a.missingCount !== b.missingCount) return a.missingCount - b.missingCount;
-        return a.total - b.total;
-      });
+      const fullMatches = comparisons
+        .filter(c => c.missingItems.length === 0)
+        .sort((a, b) => a.total - b.total);
 
-      const completeTotals = comparisons.filter(c => c.missingCount === 0).map(c => c.total);
-      const lowestCompleteTotal = completeTotals.length ? Math.min(...completeTotals) : null;
+      const partialMatches = comparisons
+        .filter(c => c.missingItems.length > 0)
+        .sort((a, b) => a.missingItems.length - b.missingItems.length || a.total - b.total);
 
-      container.innerHTML = `
+      const lowestCompleteTotal = fullMatches.length ? fullMatches[0].total : null;
+
+      let html = `
         <div class="basket-list">
           ${basket.map(item => `
             <div class="basket-row">
@@ -1231,69 +1315,19 @@
             </div>
           `).join("")}
         </div>
-
-        <div class="totals-heading">${selectedCuisine} Order Totals (${comparisons.length} Takeaways)</div>
-        <div>
-          ${comparisons.map((c, index) => {
-            const isWinner = index === 0 && c.matchedCount > 0;
-            let diffHtml = "";
-            if (c.missingCount === 0 && lowestCompleteTotal !== null) {
-              const diff = c.total - lowestCompleteTotal;
-              diffHtml = diff < 0.009
-                ? `<div class="total-diff cheapest">CHEAPEST BASKET</div>`
-                : `<div class="total-diff more">+£${diff.toFixed(2)} more</div>`;
-            }
-
-            return `
-              <div class="total-card ${isWinner ? 'winner' : ''}">
-                <div class="total-top">
-                  <div>
-                    <div class="takeaway-name">${c.takeaway.name}</div>
-                    <div class="takeaway-sub">${c.takeaway.location} • ${c.takeaway.phone}</div>
-                  </div>
-                  <div class="total-price-box">
-                    <div class="total-price">£${c.total.toFixed(2)}</div>
-                    ${diffHtml}
-                  </div>
-                </div>
-
-                <div class="badge-row">
-                  <span class="pill ${c.status.isOpen ? 'pill-green' : 'pill-red'}">${c.status.label}</span>
-                  ${c.missingCount === 0
-                    ? `<span class="pill pill-green">All ${basket.length} items matched</span>`
-                    : `<span class="pill pill-amber">Missing ${c.missingCount}/${basket.length}</span>`
-                  }
-                  ${c.similarCount > 0
-                    ? `<span class="pill pill-amber">${c.similarCount} similar match</span>`
-                    : ""
-                  }
-                </div>
-
-                <details class="breakdown">
-                  <summary>View item breakdown</summary>
-                  <div class="breakdown-list">
-                    ${c.lines.map(l => {
-                      if (l.matchType === "missing") {
-                        return `<div class="breakdown-line" style="color:var(--red);">
-                          <span>${l.qty}× ${l.requested}</span>
-                          <span>Not on menu</span>
-                        </div>`;
-                      }
-                      const label = l.matchType === "similar"
-                        ? `${l.qty}× ${l.matchedName} <em style="color:var(--amber);">(similar)</em>`
-                        : `${l.qty}× ${l.matchedName}`;
-                      return `<div class="breakdown-line">
-                        <span>${label}</span>
-                        <span>£${l.cost.toFixed(2)}</span>
-                      </div>`;
-                    }).join("")}
-                  </div>
-                </details>
-              </div>
-            `;
-          }).join("")}
-        </div>
       `;
+
+      if (fullMatches.length > 0) {
+        html += `<div class="totals-heading">Full Basket Matches (${fullMatches.length})</div>`;
+        html += fullMatches.map((c, idx) => renderBasketCard(c, idx === 0, lowestCompleteTotal)).join("");
+      }
+
+      if (partialMatches.length > 0) {
+        html += `<div class="totals-heading">Partial Matches — Missing Items Excluded (${partialMatches.length})</div>`;
+        html += partialMatches.map(c => renderBasketCard(c, false, null)).join("");
+      }
+
+      container.innerHTML = html;
     }
 
     loadAllData();
