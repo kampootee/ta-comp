@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pembs Takeaway Basket Comparator</title>
+  <title>Pembs Takeaway Comparator</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -15,10 +15,10 @@
       --accent: #38bdf8;
       --accent-hover: #7dd3fc;
       --green: #10b981;
-      --green-bg: rgba(16, 185, 129, 0.14);
+      --green-bg: rgba(16, 185, 129, 0.15);
       --amber: #f59e0b;
-      --amber-bg: rgba(245, 158, 11, 0.14);
-      --red: #ef4444;
+      --amber-bg: rgba(245, 158, 11, 0.15);
+      --red: #f87171;
       --red-bg: rgba(239, 68, 68, 0.14);
       --spice: #fb923c;
     }
@@ -32,9 +32,9 @@
       padding: 1.25rem;
     }
 
-    .container { max-width: 1280px; margin: 0 auto; }
+    .container { max-width: 1360px; margin: 0 auto; }
 
-    /* Top Bar */
+    /* Top Header */
     header {
       display: flex;
       flex-wrap: wrap;
@@ -46,7 +46,7 @@
       margin-bottom: 1.5rem;
     }
     h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
-    .subtitle { color: var(--muted); font-size: 0.82rem; }
+    .subtitle { color: var(--muted); font-size: 0.85rem; }
 
     .header-actions {
       display: flex;
@@ -59,7 +59,7 @@
       color: var(--muted);
       background: var(--surface);
       border: 1px solid var(--border);
-      padding: 0.35rem 0.7rem;
+      padding: 0.35rem 0.75rem;
       border-radius: 999px;
     }
 
@@ -67,14 +67,14 @@
       background: var(--accent);
       color: #0b1120;
       border: none;
-      padding: 0.5rem 0.9rem;
+      padding: 0.55rem 0.95rem;
       border-radius: 0.5rem;
       font-weight: 600;
-      font-size: 0.85rem;
+      font-size: 0.86rem;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 0.35rem;
+      gap: 0.4rem;
       transition: all 0.15s;
     }
     button:hover { background: var(--accent-hover); }
@@ -88,27 +88,117 @@
     button.danger {
       background: transparent;
       color: var(--red);
-      border: 1px solid rgba(239, 68, 68, 0.3);
-      padding: 0.3rem 0.6rem;
+      border: 1px solid rgba(248, 113, 113, 0.3);
+      padding: 0.3rem 0.65rem;
       font-size: 0.78rem;
     }
     button.danger:hover { background: var(--red-bg); }
 
-    /* Hero Search Section */
-    .hero-search {
+    /* Step Indicator Bar */
+    .flow-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 0.75rem 1.1rem;
+      margin-bottom: 1.5rem;
+    }
+    .flow-steps {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-size: 0.88rem;
+    }
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .step-badge.active {
+      color: #0b1120;
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .step-badge.done {
+      color: var(--green);
+      background: var(--green-bg);
+      border-color: rgba(16, 185, 129, 0.3);
+      cursor: pointer;
+    }
+
+    /* STAGE 1: Cuisine Picker Grid */
+    .stage-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+    .stage-desc {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 1.25rem;
+    }
+    .cuisine-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 1rem;
+    }
+    .cuisine-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 0.9rem;
+      padding: 1.4rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .cuisine-card:hover {
+      border-color: var(--accent);
+      background: var(--surface-elevated);
+      transform: translateY(-2px);
+    }
+    .cuisine-name {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .cuisine-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .cuisine-cta {
+      margin-top: 0.5rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    /* STAGE 2: Search & Spacious Results */
+    .search-panel {
       background: linear-gradient(145deg, var(--surface), var(--surface-elevated));
       border: 1px solid var(--border);
       border-radius: 0.9rem;
       padding: 1.25rem;
       margin-bottom: 1.5rem;
     }
-    .search-row {
+    .search-controls {
       display: grid;
-      grid-template-columns: 1fr auto auto;
-      gap: 0.65rem;
+      grid-template-columns: 1fr auto;
+      gap: 0.75rem;
     }
-    @media (max-width: 768px) {
-      .search-row { grid-template-columns: 1fr; }
+    @media (max-width: 680px) {
+      .search-controls { grid-template-columns: 1fr; }
     }
     .search-input-wrap { position: relative; }
     .search-input-wrap input {
@@ -116,10 +206,9 @@
       background: var(--bg);
       border: 2px solid var(--border);
       color: var(--text);
-      padding: 0.8rem 1rem 0.8rem 2.5rem;
+      padding: 0.85rem 1rem 0.85rem 2.65rem;
       border-radius: 0.65rem;
-      font-size: 1rem;
-      transition: border-color 0.15s;
+      font-size: 1.02rem;
     }
     .search-input-wrap input:focus {
       outline: none;
@@ -127,7 +216,7 @@
     }
     .search-icon {
       position: absolute;
-      left: 0.85rem;
+      left: 0.95rem;
       top: 50%;
       transform: translateY(-50%);
       color: var(--muted);
@@ -137,49 +226,85 @@
       background: var(--bg);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 0.7rem 0.85rem;
+      padding: 0.75rem 0.95rem;
       border-radius: 0.65rem;
-      font-size: 0.88rem;
+      font-size: 0.9rem;
     }
 
-    /* Quick Search Results Dropdown/Strip */
-    .quick-results {
-      margin-top: 0.85rem;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    /* Spacious Full-Width Search Results List */
+    .search-results-list {
+      margin-top: 1rem;
+      display: flex;
+      flex-direction: column;
       gap: 0.6rem;
     }
-    .quick-item {
+    .search-result-row {
       background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 0.6rem;
-      padding: 0.65rem 0.85rem;
+      border-radius: 0.65rem;
+      padding: 0.85rem 1rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 0.75rem;
+      gap: 1rem;
+      flex-wrap: wrap;
     }
-    .quick-item-info { min-width: 0; }
-    .quick-item-title {
+    .search-result-row:hover {
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .sr-details {
+      flex: 1 1 320px;
+    }
+    .sr-title {
+      font-size: 1rem;
       font-weight: 600;
-      font-size: 0.9rem;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      color: var(--text);
+      line-height: 1.35;
     }
-    .quick-item-meta {
-      font-size: 0.76rem;
+    .sr-zh {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-left: 0.4rem;
+    }
+    .sr-sub {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.3rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .sr-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      flex-shrink: 0;
+    }
+
+    /* Price Spread & Difference Badges */
+    .spread-badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.25rem 0.6rem;
+      border-radius: 0.4rem;
+      background: var(--green-bg);
+      color: var(--green);
+      white-space: nowrap;
+    }
+    .spread-badge.flat {
+      background: rgba(148, 163, 184, 0.12);
       color: var(--muted);
     }
 
-    /* Main Workspace Grid: Basket Left, Comparisons Right */
+    /* Workspace Grid */
     .workspace {
       display: grid;
-      grid-template-columns: 380px 1fr;
+      grid-template-columns: 400px 1fr;
       gap: 1.5rem;
       align-items: start;
     }
-    @media (max-width: 980px) {
+    @media (max-width: 1024px) {
       .workspace { grid-template-columns: 1fr; }
     }
 
@@ -193,8 +318,9 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 0.5rem;
       margin-bottom: 1rem;
-      padding-bottom: 0.7rem;
+      padding-bottom: 0.75rem;
       border-bottom: 1px solid var(--border);
     }
     .panel-title {
@@ -202,15 +328,14 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      color: var(--text);
     }
 
-    /* Basket Items */
+    /* Basket Items & Ranking */
     .basket-list {
       display: flex;
       flex-direction: column;
       gap: 0.55rem;
-      margin-bottom: 1.1rem;
+      margin-bottom: 1.15rem;
     }
     .basket-row {
       display: flex;
@@ -219,30 +344,29 @@
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 0.55rem;
-      padding: 0.55rem 0.75rem;
-      gap: 0.5rem;
+      padding: 0.6rem 0.8rem;
+      gap: 0.65rem;
     }
-    .basket-item-name { font-size: 0.88rem; font-weight: 600; }
+    .basket-item-name { font-size: 0.9rem; font-weight: 600; }
     .qty-controls {
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
+      flex-shrink: 0;
     }
     .qty-btn {
       background: var(--surface-elevated);
       color: var(--text);
       border: 1px solid var(--border);
-      width: 24px;
-      height: 24px;
+      width: 26px;
+      height: 26px;
       padding: 0;
       justify-content: center;
       border-radius: 0.35rem;
-      font-size: 0.9rem;
     }
     .qty-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--surface-elevated); }
-    .qty-val { font-size: 0.85rem; font-weight: 700; min-width: 18px; text-align: center; }
+    .qty-val { font-size: 0.88rem; font-weight: 700; min-width: 20px; text-align: center; }
 
-    /* Takeaway Totals Ranking inside Basket */
     .totals-heading {
       font-size: 0.8rem;
       font-weight: 700;
@@ -255,13 +379,12 @@
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 0.65rem;
-      padding: 0.8rem;
+      padding: 0.85rem;
       margin-bottom: 0.65rem;
-      transition: border-color 0.15s;
     }
     .total-card.winner {
       border-color: var(--green);
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.08), var(--bg));
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.1), var(--bg));
     }
     .total-top {
       display: flex;
@@ -269,26 +392,32 @@
       align-items: flex-start;
       gap: 0.5rem;
     }
-    .takeaway-name { font-weight: 700; font-size: 0.98rem; }
-    .takeaway-sub { font-size: 0.76rem; color: var(--muted); }
+    .takeaway-name { font-weight: 700; font-size: 1rem; }
+    .takeaway-sub { font-size: 0.78rem; color: var(--muted); }
+    .total-price-box { text-align: right; }
     .total-price {
-      font-size: 1.15rem;
+      font-size: 1.2rem;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
-      color: var(--text);
     }
     .total-card.winner .total-price { color: var(--green); }
+    .total-diff {
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .total-diff.cheapest { color: var(--green); }
+    .total-diff.more { color: var(--red); }
 
     .badge-row {
       display: flex;
       flex-wrap: wrap;
       gap: 0.35rem;
-      margin-top: 0.45rem;
+      margin-top: 0.5rem;
     }
     .pill {
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       font-weight: 700;
-      padding: 0.15rem 0.45rem;
+      padding: 0.16rem 0.5rem;
       border-radius: 999px;
     }
     .pill-green { background: var(--green-bg); color: var(--green); }
@@ -296,8 +425,8 @@
     .pill-red { background: var(--red-bg); color: var(--red); }
 
     details.breakdown {
-      margin-top: 0.55rem;
-      font-size: 0.78rem;
+      margin-top: 0.6rem;
+      font-size: 0.8rem;
       color: var(--muted);
     }
     details.breakdown summary {
@@ -306,12 +435,12 @@
       user-select: none;
     }
     .breakdown-list {
-      margin-top: 0.4rem;
-      padding-top: 0.4rem;
+      margin-top: 0.45rem;
+      padding-top: 0.45rem;
       border-top: 1px dashed var(--border);
       display: flex;
       flex-direction: column;
-      gap: 0.25rem;
+      gap: 0.3rem;
     }
     .breakdown-line {
       display: flex;
@@ -319,7 +448,7 @@
       gap: 0.5rem;
     }
 
-    /* Comparison Table */
+    /* Comparison Table with Clear Price Differences */
     .table-wrap { overflow-x: auto; }
     table {
       width: 100%;
@@ -328,11 +457,12 @@
       font-size: 0.88rem;
     }
     th, td {
-      padding: 0.75rem 0.85rem;
+      padding: 0.8rem 0.85rem;
       border-bottom: 1px solid var(--border);
+      vertical-align: middle;
     }
     th {
-      background: rgba(11, 17, 32, 0.6);
+      background: rgba(11, 17, 32, 0.65);
       color: var(--muted);
       font-weight: 600;
       font-size: 0.76rem;
@@ -341,42 +471,47 @@
       white-space: nowrap;
     }
     tr:hover td { background: rgba(255, 255, 255, 0.02); }
-    .dish-title { font-weight: 600; color: var(--text); }
-    .dish-zh { color: var(--muted); font-size: 0.8rem; margin-left: 0.35rem; }
-    .dish-meta-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.35rem;
-      margin-top: 0.25rem;
-      align-items: center;
+
+    .price-cell {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
-    .tag-overlap {
-      font-size: 0.7rem;
-      color: var(--accent);
-      background: rgba(56, 189, 248, 0.12);
-      padding: 0.1rem 0.4rem;
-      border-radius: 0.25rem;
-      font-weight: 600;
+    .price-tag {
+      display: inline-flex;
+      flex-direction: column;
+      padding: 0.25rem 0.55rem;
+      border-radius: 0.4rem;
+      min-width: 74px;
     }
+    .price-tag.best {
+      background: var(--green-bg);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: var(--green);
+    }
+    .price-tag.highest {
+      background: var(--red-bg);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      color: var(--red);
+    }
+    .price-tag.mid {
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+    }
+    .price-main { font-weight: 700; font-size: 0.92rem; }
+    .price-delta { font-size: 0.7rem; font-weight: 700; opacity: 0.9; }
+
     .tag-spice {
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       color: var(--spice);
       background: rgba(251, 146, 60, 0.12);
-      padding: 0.1rem 0.4rem;
+      padding: 0.12rem 0.45rem;
       border-radius: 0.25rem;
-    }
-    .price-val { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
-    .best-price {
-      color: var(--green);
-      background: var(--green-bg);
-      padding: 0.15rem 0.45rem;
-      border-radius: 0.3rem;
     }
     .empty-msg {
       text-align: center;
-      padding: 1.75rem 1rem;
+      padding: 2rem 1rem;
       color: var(--muted);
-      font-size: 0.88rem;
+      font-size: 0.9rem;
     }
     .spinner {
       display: inline-block;
@@ -405,65 +540,77 @@
       </div>
     </header>
 
-    <!-- Prominent Search & Quick Add Bar -->
-    <section class="hero-search">
-      <div class="search-row">
-        <div class="search-input-wrap">
-          <span class="search-icon">🔍</span>
-          <input
-            type="text"
-            id="searchInput"
-            placeholder="Search any dish to add to basket (e.g. Special Fried Rice, Crispy Duck, Chips, Beef)..."
-            oninput="renderAll()"
-          />
-        </div>
-        <select id="typeFilter" onchange="renderAll()">
-          <option value="ALL">All Cuisines</option>
-        </select>
-        <select id="statusFilter" onchange="renderAll()">
-          <option value="ALL">Open & Closed</option>
-          <option value="OPEN">Open Right Now</option>
-        </select>
+    <!-- Guided Step Progress Bar -->
+    <div class="flow-bar">
+      <div class="flow-steps">
+        <span class="step-badge active" id="step1Badge" onclick="goToStage1()">1. Choose Cuisine</span>
+        <span style="color:var(--muted);">→</span>
+        <span class="step-badge" id="step2Badge">2. Compare & Build Basket</span>
       </div>
+      <button class="ghost" id="changeCuisineBtn" onclick="goToStage1()" style="display:none;">
+        ← Change Cuisine
+      </button>
+    </div>
 
-      <!-- Instant Search Matches for 1-Click Basket Adding -->
-      <div class="quick-results" id="quickResults"></div>
+    <!-- STAGE 1: Select Type of Cuisine (from DATA Col A2:A) -->
+    <section id="stage1View">
+      <div class="stage-title">What kind of takeaway are you looking for?</div>
+      <div class="stage-desc">Select a cuisine below to compare menus and prices exclusively within that category.</div>
+      <div class="cuisine-grid" id="cuisineGrid"></div>
     </section>
 
-    <!-- Main Workspace: Basket Totals + Largest Comparisons -->
-    <div class="workspace">
-      <!-- Left: Basket & Cross-Restaurant Total Comparison -->
-      <aside class="panel">
-        <div class="panel-header">
-          <span class="panel-title">Your Basket (<span id="basketCount">0</span>)</span>
-          <button class="danger" id="clearBasketBtn" onclick="clearBasket()" style="display:none;">Clear</button>
-        </div>
-
-        <div id="basketContainer">
-          <div class="empty-msg">
-            Search for dishes above or click <strong>+ Add</strong> on any dish in the table to compare total order prices across all takeaways.
+    <!-- STAGE 2: Search, Basket & Price Difference Comparison -->
+    <section id="stage2View" style="display:none;">
+      <div class="search-panel">
+        <div class="search-controls">
+          <div class="search-input-wrap">
+            <span class="search-icon">🔍</span>
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="Search dishes in this cuisine..."
+              oninput="renderStage2()"
+            />
           </div>
+          <select id="statusFilter" onchange="renderStage2()">
+            <option value="ALL">Open & Closed Takeaways</option>
+            <option value="OPEN">Open Right Now Only</option>
+          </select>
         </div>
-      </aside>
 
-      <!-- Right: Largest Cross-Takeaway Comparisons -->
-      <main class="panel">
-        <div class="panel-header">
-          <div>
-            <span class="panel-title" id="tableSectionTitle">Largest Dish Comparisons</span>
-            <div style="font-size:0.78rem; color:var(--muted);">Sorted by most takeaways serving the dish</div>
+        <!-- Full-Width Readable Search Matches -->
+        <div class="search-results-list" id="searchResultsList"></div>
+      </div>
+
+      <div class="workspace">
+        <!-- Left: Basket & Cross-Takeaway Total Ranking -->
+        <aside class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Your Basket (<span id="basketCount">0</span>)</span>
+            <button class="danger" id="clearBasketBtn" onclick="clearBasket()" style="display:none;">Clear</button>
           </div>
-          <button class="ghost" id="toggleLimitBtn" onclick="toggleShowAllDishes()">Show All Dishes</button>
-        </div>
+          <div id="basketContainer"></div>
+        </aside>
 
-        <div class="table-wrap">
-          <table>
-            <thead id="tableHead"></thead>
-            <tbody id="tableBody"></tbody>
-          </table>
-        </div>
-      </main>
-    </div>
+        <!-- Right: Largest Comparisons with Clear Price Differences -->
+        <main class="panel">
+          <div class="panel-header">
+            <div>
+              <span class="panel-title" id="tableSectionTitle">Largest Dish Comparisons</span>
+              <div style="font-size:0.78rem; color:var(--muted);">Green = cheapest option • Red = most expensive • Shows exact £ difference</div>
+            </div>
+            <button class="ghost" id="toggleLimitBtn" onclick="toggleShowAllDishes()">Show All Dishes</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead id="tableHead"></thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </main>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -472,7 +619,8 @@
 
     let takeaways = [];
     let menus = {};
-    let basket = []; // Array of { key, label, qty }
+    let selectedCuisine = null;
+    let basket = []; // { key, label, qty }
     let showAllDishes = false;
 
     function getCsvUrl(sheetName) {
@@ -522,23 +670,18 @@
         .trim();
     }
 
-    // Token-overlap similarity for finding "as close as can be" matches when exact name differs
     function findBestMenuMatch(menuItems, targetLabel) {
       const targetNorm = normalizeDishName(targetLabel);
-      // 1. Exact normalized match
       const exact = menuItems.find(m => normalizeDishName(m.nameEn) === targetNorm);
       if (exact) return { item: exact, matchType: "exact" };
 
-      // 2. Word-overlap fallback (for future custom similarity rules)
       const targetWords = targetNorm.split(" ").filter(w => w.length > 2 && !["with", "and", "the"].includes(w));
       if (targetWords.length === 0) return null;
 
       let bestItem = null;
       let bestScore = 0;
-
       menuItems.forEach(m => {
-        const candidateNorm = normalizeDishName(m.nameEn);
-        const candidateWords = candidateNorm.split(" ");
+        const candidateWords = normalizeDishName(m.nameEn).split(" ");
         const matches = targetWords.filter(w => candidateWords.includes(w)).length;
         const score = matches / Math.max(targetWords.length, candidateWords.length);
         if (score > bestScore && score >= 0.5) {
@@ -586,23 +729,17 @@
 
       try {
         const dataRows = await fetchTab("DATA");
+        // Col A2:A = foodType, Col B = name, Col C = location, Col D = phone, Col E = opening, Col F = closing, Col G = closed, Col H = sheet
         takeaways = dataRows.slice(1).map(r => ({
-          foodType: r[0] || "",
-          name: r[1] || "",
-          location: r[2] || "",
-          phone: r[3] || "",
-          opening: r[4] || "",
-          closing: r[5] || "",
-          closed: r[6] || "",
-          sheet: r[7] || ""
-        })).filter(t => t.name && t.sheet);
-
-        const typeSelect = document.getElementById("typeFilter");
-        const currentType = typeSelect.value;
-        const uniqueTypes = [...new Set(takeaways.map(t => t.foodType).filter(Boolean))];
-        typeSelect.innerHTML = `<option value="ALL">All Cuisines</option>` +
-          uniqueTypes.map(type => `<option value="${type}">${type}</option>`).join("");
-        if (uniqueTypes.includes(currentType)) typeSelect.value = currentType;
+          foodType: (r[0] || "").trim(),
+          name: (r[1] || "").trim(),
+          location: (r[2] || "").trim(),
+          phone: (r[3] || "").trim(),
+          opening: (r[4] || "").trim(),
+          closing: (r[5] || "").trim(),
+          closed: (r[6] || "").trim(),
+          sheet: (r[7] || "").trim()
+        })).filter(t => t.foodType && t.name && t.sheet);
 
         menus = {};
         await Promise.all(takeaways.map(async (t) => {
@@ -621,16 +758,92 @@
           }
         }));
 
-        const totalDishes = Object.values(menus).reduce((sum, list) => sum + list.length, 0);
+        const uniqueCuisines = [...new Set(takeaways.map(t => t.foodType))];
         document.getElementById("summaryStats").textContent =
-          `${takeaways.length} Takeaways • ${totalDishes} Menu Items Loaded`;
+          `${uniqueCuisines.length} Cuisine${uniqueCuisines.length !== 1 ? 's' : ''} • ${takeaways.length} Takeaways Loaded`;
         status.textContent = `Synced ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-        renderAll();
+
+        if (selectedCuisine && uniqueCuisines.includes(selectedCuisine)) {
+          renderStage2();
+        } else {
+          goToStage1();
+        }
       } catch (err) {
         status.textContent = `Error: ${err.message}`;
       } finally {
         btn.disabled = false;
       }
+    }
+
+    function goToStage1() {
+      selectedCuisine = null;
+      basket = [];
+      document.getElementById("searchInput").value = "";
+      document.getElementById("stage1View").style.display = "block";
+      document.getElementById("stage2View").style.display = "none";
+      document.getElementById("changeCuisineBtn").style.display = "none";
+
+      const s1 = document.getElementById("step1Badge");
+      const s2 = document.getElementById("step2Badge");
+      s1.className = "step-badge active";
+      s1.textContent = "1. Choose Cuisine";
+      s2.className = "step-badge";
+
+      renderStage1();
+    }
+
+    function selectCuisine(cuisine) {
+      selectedCuisine = cuisine;
+      basket = [];
+      showAllDishes = false;
+      document.getElementById("searchInput").value = "";
+      document.getElementById("searchInput").placeholder = `Search ${cuisine} dishes (e.g., Crispy Beef, Fried Rice, Chips)...`;
+      document.getElementById("toggleLimitBtn").textContent = "Show All Dishes";
+
+      document.getElementById("stage1View").style.display = "none";
+      document.getElementById("stage2View").style.display = "block";
+      document.getElementById("changeCuisineBtn").style.display = "inline-flex";
+
+      const s1 = document.getElementById("step1Badge");
+      const s2 = document.getElementById("step2Badge");
+      s1.className = "step-badge done";
+      s1.textContent = `✓ ${cuisine}`;
+      s2.className = "step-badge active";
+
+      renderStage2();
+    }
+
+    function renderStage1() {
+      const grid = document.getElementById("cuisineGrid");
+      const cuisineMap = new Map();
+
+      takeaways.forEach(t => {
+        if (!cuisineMap.has(t.foodType)) {
+          cuisineMap.set(t.foodType, { count: 0, dishCount: 0, openCount: 0 });
+        }
+        const entry = cuisineMap.get(t.foodType);
+        entry.count += 1;
+        entry.dishCount += (menus[t.sheet] || []).length;
+        if (getOpenStatus(t).isOpen) entry.openCount += 1;
+      });
+
+      if (cuisineMap.size === 0) {
+        grid.innerHTML = `<div class="empty-msg">No cuisines found in DATA Column A.</div>`;
+        return;
+      }
+
+      grid.innerHTML = Array.from(cuisineMap.entries()).map(([cuisine, info]) => {
+        const safeCuisine = cuisine.replace(/'/g, "\\'");
+        return `
+          <div class="cuisine-card" onclick="selectCuisine('${safeCuisine}')">
+            <div class="cuisine-name">${cuisine}</div>
+            <div class="cuisine-meta">
+              ${info.count} takeaway${info.count !== 1 ? 's' : ''} (${info.openCount} open now) • ${info.dishCount} menu items
+            </div>
+            <div class="cuisine-cta">Compare ${cuisine} menus →</div>
+          </div>
+        `;
+      }).join("");
     }
 
     function addToBasket(label) {
@@ -641,7 +854,7 @@
       } else {
         basket.push({ key, label, qty: 1 });
       }
-      renderAll();
+      renderStage2();
     }
 
     function updateQty(key, delta) {
@@ -649,35 +862,37 @@
       if (idx === -1) return;
       basket[idx].qty += delta;
       if (basket[idx].qty <= 0) basket.splice(idx, 1);
-      renderAll();
+      renderStage2();
     }
 
     function clearBasket() {
       basket = [];
-      renderAll();
+      renderStage2();
     }
 
     function toggleShowAllDishes() {
       showAllDishes = !showAllDishes;
       document.getElementById("toggleLimitBtn").textContent = showAllDishes ? "Top Comparisons Only" : "Show All Dishes";
-      renderAll();
+      renderStage2();
     }
 
-    function renderAll() {
+    function renderStage2() {
+      if (!selectedCuisine) return;
+
       const query = document.getElementById("searchInput").value.trim();
       const queryNorm = normalizeDishName(query);
-      const typeFilter = document.getElementById("typeFilter").value;
       const statusFilter = document.getElementById("statusFilter").value;
 
-      const visibleTakeaways = takeaways.filter(t => {
-        if (typeFilter !== "ALL" && t.foodType !== typeFilter) return false;
+      // Filter strictly by the chosen cuisine first
+      const cuisineTakeaways = takeaways.filter(t => {
+        if (t.foodType !== selectedCuisine) return false;
         if (statusFilter === "OPEN" && !getOpenStatus(t).isOpen) return false;
         return true;
       });
 
-      // Build master dish directory across visible takeaways
+      // Build unified dish list ONLY for this cuisine
       const dishMap = new Map();
-      visibleTakeaways.forEach(t => {
+      cuisineTakeaways.forEach(t => {
         (menus[t.sheet] || []).forEach(item => {
           const key = normalizeDishName(item.nameEn);
           if (!dishMap.has(key)) {
@@ -700,49 +915,66 @@
         });
       });
 
-      // Sort by largest cross-takeaway comparison count first, then alphabetically
-      let allDishes = Array.from(dishMap.values()).sort((a, b) => {
+      // Compute min, max, and price difference for every dish
+      const allDishes = Array.from(dishMap.values()).map(d => {
+        const vals = Object.values(d.prices).filter(p => typeof p === "number" && !isNaN(p));
+        const minPrice = vals.length ? Math.min(...vals) : 0;
+        const maxPrice = vals.length ? Math.max(...vals) : 0;
+        const spread = maxPrice - minPrice;
+        return { ...d, minPrice, maxPrice, spread };
+      }).sort((a, b) => {
+        // Largest comparisons first, then largest price difference
         if (b.offerCount !== a.offerCount) return b.offerCount - a.offerCount;
+        if (b.spread !== a.spread) return b.spread - a.spread;
         return a.nameEn.localeCompare(b.nameEn);
       });
 
-      // 1. Render Instant Search Quick-Add Cards when user types in search bar
-      const quickResultsEl = document.getElementById("quickResults");
+      // 1. Render Full-Width Search Results (No truncated names)
+      const resultsList = document.getElementById("searchResultsList");
       if (queryNorm.length > 0) {
         const matches = allDishes.filter(d =>
           d.key.includes(queryNorm) ||
           (d.nameZh && d.nameZh.includes(query)) ||
           (d.notes && d.notes.toLowerCase().includes(query.toLowerCase()))
-        ).slice(0, 8);
+        ).slice(0, 10);
 
         if (matches.length === 0) {
-          quickResultsEl.innerHTML = `<div style="color:var(--muted); font-size:0.85rem; padding-top:0.25rem;">No dishes matching "${query}".</div>`;
+          resultsList.innerHTML = `<div style="color:var(--muted); font-size:0.88rem; padding:0.4rem 0;">No ${selectedCuisine} dishes matching "${query}".</div>`;
         } else {
-          quickResultsEl.innerHTML = matches.map(d => {
-            const prices = Object.values(d.prices);
-            const minP = Math.min(...prices);
-            const maxP = Math.max(...prices);
-            const rangeText = minP === maxP ? `£${minP.toFixed(2)}` : `£${minP.toFixed(2)} – £${maxP.toFixed(2)}`;
+          resultsList.innerHTML = matches.map(d => {
             const safeLabel = d.nameEn.replace(/'/g, "\\'");
+            const spreadHtml = d.offerCount > 1 && d.spread > 0.009
+              ? `<span class="spread-badge">£${d.minPrice.toFixed(2)} – £${d.maxPrice.toFixed(2)} (Save £${d.spread.toFixed(2)})</span>`
+              : `<span class="spread-badge flat">£${d.minPrice.toFixed(2)}</span>`;
+
             return `
-              <div class="quick-item">
-                <div class="quick-item-info">
-                  <div class="quick-item-title">${d.nameEn}</div>
-                  <div class="quick-item-meta">At ${d.offerCount} takeaway${d.offerCount > 1 ? 's' : ''} • ${rangeText}</div>
+              <div class="search-result-row">
+                <div class="sr-details">
+                  <div class="sr-title">
+                    ${d.nameEn}
+                    ${d.nameZh ? `<span class="sr-zh">${d.nameZh}</span>` : ""}
+                  </div>
+                  <div class="sr-sub">
+                    <span>Available at ${d.offerCount} of ${cuisineTakeaways.length} ${selectedCuisine} takeaways</span>
+                    ${d.notes ? `<span class="tag-spice">${d.notes}</span>` : ""}
+                  </div>
                 </div>
-                <button onclick="addToBasket('${safeLabel}')">+ Add</button>
+                <div class="sr-actions">
+                  ${spreadHtml}
+                  <button onclick="addToBasket('${safeLabel}')">+ Add to Basket</button>
+                </div>
               </div>
             `;
           }).join("");
         }
       } else {
-        quickResultsEl.innerHTML = "";
+        resultsList.innerHTML = "";
       }
 
-      // 2. Render Basket & Live Multi-Takeaway Total Ranking
-      renderBasket(visibleTakeaways);
+      // 2. Render Basket & Ranked Takeaway Totals
+      renderBasket(cuisineTakeaways);
 
-      // 3. Render Main Comparison Table (Largest Comparisons at first glance)
+      // 3. Render Main Comparison Table with Clear Price Differences
       let displayedDishes = allDishes;
       if (queryNorm.length > 0) {
         displayedDishes = allDishes.filter(d =>
@@ -750,9 +982,9 @@
           (d.nameZh && d.nameZh.includes(query)) ||
           (d.notes && d.notes.toLowerCase().includes(query.toLowerCase()))
         );
-        document.getElementById("tableSectionTitle").textContent = `Search Results (${displayedDishes.length})`;
+        document.getElementById("tableSectionTitle").textContent = `${selectedCuisine} Search Results (${displayedDishes.length})`;
       } else {
-        document.getElementById("tableSectionTitle").textContent = "Largest Dish Comparisons";
+        document.getElementById("tableSectionTitle").textContent = `Top ${selectedCuisine} Comparisons`;
         if (!showAllDishes) {
           displayedDishes = allDishes.slice(0, 15);
         }
@@ -761,52 +993,77 @@
       const thead = document.getElementById("tableHead");
       thead.innerHTML = `
         <tr>
-          <th style="width:72px;">Basket</th>
-          <th style="min-width:240px;">Dish</th>
-          ${visibleTakeaways.map(t => `<th>${t.name}</th>`).join("")}
+          <th style="width:82px;">Basket</th>
+          <th style="min-width:260px;">Dish & Price Spread</th>
+          ${cuisineTakeaways.map(t => `<th>${t.name}</th>`).join("")}
         </tr>
       `;
 
       const tbody = document.getElementById("tableBody");
-      if (visibleTakeaways.length === 0 || displayedDishes.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="${visibleTakeaways.length + 2}" class="empty-msg">No dishes to display for current filter.</td></tr>`;
+      if (cuisineTakeaways.length === 0 || displayedDishes.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${cuisineTakeaways.length + 2}" class="empty-msg">No dishes available for the selected filter.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = displayedDishes.map(d => {
-        const validPrices = visibleTakeaways
-          .map(t => d.prices[t.sheet])
-          .filter(p => typeof p === "number" && !isNaN(p));
-        const minPrice = validPrices.length > 1 ? Math.min(...validPrices) : null;
         const safeLabel = d.nameEn.replace(/'/g, "\\'");
+        const hasSpread = d.offerCount > 1 && d.spread > 0.009;
 
         return `
           <tr>
             <td>
-              <button class="ghost" style="padding:0.3rem 0.55rem; font-size:0.78rem;" onclick="addToBasket('${safeLabel}')">+ Add</button>
+              <button class="ghost" style="padding:0.35rem 0.6rem; font-size:0.8rem;" onclick="addToBasket('${safeLabel}')">+ Add</button>
             </td>
             <td>
-              <div>
-                <span class="dish-title">${d.nameEn}</span>
-                ${d.nameZh ? `<span class="dish-zh">${d.nameZh}</span>` : ""}
+              <div class="sr-title" style="font-size:0.94rem;">
+                ${d.nameEn}
+                ${d.nameZh ? `<span class="sr-zh">${d.nameZh}</span>` : ""}
               </div>
-              <div class="dish-meta-tags">
-                <span class="tag-overlap">${d.offerCount}/${visibleTakeaways.length} takeaways</span>
+              <div class="sr-sub">
+                ${hasSpread
+                  ? `<span class="spread-badge">Save £${d.spread.toFixed(2)} (£${d.minPrice.toFixed(2)} – £${d.maxPrice.toFixed(2)})</span>`
+                  : `<span class="spread-badge flat">Same price (£${d.minPrice.toFixed(2)})</span>`
+                }
                 ${d.notes ? `<span class="tag-spice">${d.notes}</span>` : ""}
               </div>
             </td>
-            ${visibleTakeaways.map(t => {
+            ${cuisineTakeaways.map(t => {
               const p = d.prices[t.sheet];
-              if (p === undefined) return `<td class="price-val" style="color:var(--muted);">—</td>`;
-              const isBest = minPrice !== null && p === minPrice;
-              return `<td class="price-val"><span class="${isBest ? 'best-price' : ''}">£${p.toFixed(2)}</span></td>`;
+              if (p === undefined) {
+                return `<td class="price-cell" style="color:var(--muted);">—</td>`;
+              }
+
+              const diff = p - d.minPrice;
+              let tagClass = "mid";
+              let deltaLabel = "";
+
+              if (hasSpread && diff < 0.009) {
+                tagClass = "best";
+                deltaLabel = "CHEAPEST";
+              } else if (hasSpread && Math.abs(p - d.maxPrice) < 0.009) {
+                tagClass = "highest";
+                deltaLabel = `+£${diff.toFixed(2)}`;
+              } else if (hasSpread) {
+                deltaLabel = `+£${diff.toFixed(2)}`;
+              } else {
+                deltaLabel = `${d.offerCount}/${cuisineTakeaways.length}`;
+              }
+
+              return `
+                <td class="price-cell">
+                  <div class="price-tag ${tagClass}">
+                    <span class="price-main">£${p.toFixed(2)}</span>
+                    <span class="price-delta">${deltaLabel}</span>
+                  </div>
+                </td>
+              `;
             }).join("")}
           </tr>
         `;
       }).join("");
     }
 
-    function renderBasket(visibleTakeaways) {
+    function renderBasket(cuisineTakeaways) {
       const countEl = document.getElementById("basketCount");
       const clearBtn = document.getElementById("clearBasketBtn");
       const container = document.getElementById("basketContainer");
@@ -818,14 +1075,13 @@
       if (basket.length === 0) {
         container.innerHTML = `
           <div class="empty-msg">
-            Search for dishes above or click <strong>+ Add</strong> on any dish in the table to compare total order prices across all takeaways.
+            Search for ${selectedCuisine} dishes above or click <strong>+ Add</strong> in the table to compare your full order total across all ${cuisineTakeaways.length} ${selectedCuisine} takeaways.
           </div>
         `;
         return;
       }
 
-      // Calculate basket totals for every visible takeaway
-      const comparisons = visibleTakeaways.map(t => {
+      const comparisons = cuisineTakeaways.map(t => {
         const menuItems = menus[t.sheet] || [];
         let total = 0;
         let matchedCount = 0;
@@ -868,13 +1124,15 @@
         };
       });
 
-      // Rank: Complete matches first (sorted by lowest total), then partial matches
       comparisons.sort((a, b) => {
         if (a.missingCount !== b.missingCount) return a.missingCount - b.missingCount;
         return a.total - b.total;
       });
 
-      const basketHtml = `
+      const completeTotals = comparisons.filter(c => c.missingCount === 0).map(c => c.total);
+      const lowestCompleteTotal = completeTotals.length ? Math.min(...completeTotals) : null;
+
+      container.innerHTML = `
         <div class="basket-list">
           ${basket.map(item => `
             <div class="basket-row">
@@ -888,10 +1146,18 @@
           `).join("")}
         </div>
 
-        <div class="totals-heading">Total Order Comparison (${comparisons.length} Takeaways)</div>
+        <div class="totals-heading">${selectedCuisine} Order Totals (${comparisons.length} Takeaways)</div>
         <div>
           ${comparisons.map((c, index) => {
             const isWinner = index === 0 && c.matchedCount > 0;
+            let diffHtml = "";
+            if (c.missingCount === 0 && lowestCompleteTotal !== null) {
+              const diff = c.total - lowestCompleteTotal;
+              diffHtml = diff < 0.009
+                ? `<div class="total-diff cheapest">CHEAPEST BASKET</div>`
+                : `<div class="total-diff more">+£${diff.toFixed(2)} more</div>`;
+            }
+
             return `
               <div class="total-card ${isWinner ? 'winner' : ''}">
                 <div class="total-top">
@@ -899,14 +1165,17 @@
                     <div class="takeaway-name">${c.takeaway.name}</div>
                     <div class="takeaway-sub">${c.takeaway.location} • ${c.takeaway.phone}</div>
                   </div>
-                  <div class="total-price">£${c.total.toFixed(2)}</div>
+                  <div class="total-price-box">
+                    <div class="total-price">£${c.total.toFixed(2)}</div>
+                    ${diffHtml}
+                  </div>
                 </div>
 
                 <div class="badge-row">
                   <span class="pill ${c.status.isOpen ? 'pill-green' : 'pill-red'}">${c.status.label}</span>
                   ${c.missingCount === 0
                     ? `<span class="pill pill-green">All ${basket.length} items matched</span>`
-                    : `<span class="pill pill-amber">Missing ${c.missingCount}/${basket.length} item${c.missingCount > 1 ? 's' : ''}</span>`
+                    : `<span class="pill pill-amber">Missing ${c.missingCount}/${basket.length}</span>`
                   }
                   ${c.similarCount > 0
                     ? `<span class="pill pill-amber">${c.similarCount} similar match</span>`
@@ -939,8 +1208,6 @@
           }).join("")}
         </div>
       `;
-
-      container.innerHTML = basketHtml;
     }
 
     loadAllData();
