@@ -1617,7 +1617,7 @@
       let diffHtml = "";
 
       if (isComplete && !c.eligible) {
-        diffHtml = `<div class="total-diff partial-note">${!c.inRange ? "Out of range" : "Below minimum"}</div>`;
+        diffHtml = `<div class="total-diff partial-note">${c.noDelivery ? "No delivery" : (!c.inRange ? "Out of range" : "Below minimum")}</div>`;
       } else if (isComplete && lowestCompleteTotal !== null) {
         const diff = c.total - lowestCompleteTotal;
         diffHtml = diff < 0.009
@@ -1660,7 +1660,9 @@
 
       // Fees, minimum order and distance pills
       const pills = [];
-      if (isDelivery) {
+      if (c.noDelivery) {
+        pills.push(`<span class="pill pill-red">No delivery available</span>`);
+      } else if (isDelivery) {
         pills.push(`<span class="pill pill-neutral">Delivery ${t.deliveryPrice > 0 ? '£' + t.deliveryPrice.toFixed(2) : 'free'}</span>`);
         if (t.serviceFee > 0) {
           pills.push(`<span class="pill pill-neutral">Service fee £${t.serviceFee.toFixed(2)}</span>`);
@@ -1679,14 +1681,17 @@
         } else {
           pills.push(`<span class="pill pill-neutral">${c.distance.toFixed(1)} mi away</span>`);
         }
-      } else if (isDelivery) {
+      } else if (isDelivery && !c.noDelivery) {
         pills.push(userLoc
           ? `<span class="pill pill-neutral">Distance unknown · check with shop</span>`
           : `<span class="pill pill-neutral">Delivers up to ${t.radius} mi</span>`);
       }
 
       let noticeHtml = "";
-      if (isDelivery && !c.inRange) {
+      if (c.noDelivery) {
+        noticeHtml += `<div class="missing-callout">No delivery available. This takeaway is collection only. Switch to Collection to compare it fairly.</div>`;
+      }
+      if (isDelivery && !c.noDelivery && !c.inRange) {
         noticeHtml += `<div class="missing-callout">Outside delivery range: about ${c.distance.toFixed(1)} miles away, delivers up to ${t.radius}. You could ring ${t.phone ? t.phone : 'the shop'} to ask, or switch to Collection.</div>`;
       }
       if (isDelivery && isComplete && !c.meetsMin) {
@@ -1787,12 +1792,7 @@
       }
 
       const isDelivery = fulfilMode === "DELIVERY";
-      const comparableTakeaways = isDelivery
-        ? cuisineTakeaways.filter(t => t.delivers)
-        : cuisineTakeaways;
-      const hiddenCollectionOnly = cuisineTakeaways.length - comparableTakeaways.length;
-
-      const comparisons = comparableTakeaways.map(t => {
+      const comparisons = cuisineTakeaways.map(t => {
         const menuItems = menus[t.sheet] || [];
         let total = 0;
         let matchedCount = 0;
@@ -1853,12 +1853,13 @@
         });
 
         // Fees, minimum order and range (delivery only)
-        const deliveryFee = isDelivery ? t.deliveryPrice : 0;
-        const serviceFee = isDelivery ? t.serviceFee : 0;
-        const meetsMin = !isDelivery || total >= t.minOrder - 0.009;
+        const noDelivery = isDelivery && !t.delivers;
+        const deliveryFee = (isDelivery && !noDelivery) ? t.deliveryPrice : 0;
+        const serviceFee = (isDelivery && !noDelivery) ? t.serviceFee : 0;
+        const meetsMin = !isDelivery || noDelivery || total >= t.minOrder - 0.009;
         const shortBy = meetsMin ? 0 : t.minOrder - total;
         const distance = (userLoc && t.geo) ? milesBetween(userLoc, t.geo) : null;
-        const inRange = !isDelivery || distance === null || distance <= t.radius;
+        const inRange = !isDelivery || noDelivery || distance === null || distance <= t.radius;
 
         return {
           takeaway: t,
@@ -1871,7 +1872,8 @@
           shortBy,
           distance,
           inRange,
-          eligible: meetsMin && inRange,
+          noDelivery,
+          eligible: !noDelivery && meetsMin && inRange,
           matchedCount,
           overrideCount,
           missingItems,
@@ -1907,14 +1909,17 @@
         : null;
 
       if (fullMatches.length > 0) {
-        const pool = eligibleFull.length ? eligibleFull : fullMatches;
-        const cheapest = [...pool].sort((a, b) => a.total - b.total)[0];
-        msbSummaryEl.innerHTML = `${eligibleFull.length ? 'Lowest' : 'None eligible'}: ${cheapest.takeaway.name} (${cheapest.takeaway.location}) • <span class="price">£${cheapest.total.toFixed(2)}</span>`;
+        if (eligibleFull.length) {
+          const cheapest = [...eligibleFull].sort((a, b) => a.total - b.total)[0];
+          msbSummaryEl.innerHTML = `Lowest: ${cheapest.takeaway.name} (${cheapest.takeaway.location}) • <span class="price">£${cheapest.total.toFixed(2)}</span>`;
+        } else {
+          msbSummaryEl.textContent = isDelivery
+            ? `No shop can deliver this basket. Tap to see why.`
+            : `${totalQty} item${totalQty !== 1 ? 's' : ''} in basket`;
+        }
       } else if (partialMatches.length > 0) {
         const bestPartial = partialMatches[0];
         msbSummaryEl.innerHTML = `No shop has everything · ${bestPartial.takeaway.name} (${bestPartial.matchedCount}/${basket.length}) • <span class="price">£${bestPartial.total.toFixed(2)}</span>`;
-      } else if (comparisons.length === 0 && hiddenCollectionOnly > 0) {
-        msbSummaryEl.textContent = `Only collection shops. Switch to Collection.`;
       } else {
         msbSummaryEl.textContent = `${totalQty} item${totalQty !== 1 ? 's' : ''} in basket`;
       }
@@ -1932,10 +1937,6 @@
             </div>
           `).join("")}
         </div>
-
-        ${isDelivery && hiddenCollectionOnly > 0
-          ? `<div class="area-note" style="margin:0 0 0.6rem;">${hiddenCollectionOnly} collection-only shop${hiddenCollectionOnly !== 1 ? 's' : ''} hidden. Switch to Collection to see ${hiddenCollectionOnly !== 1 ? 'them' : 'it'}.</div>`
-          : ""}
 
         <div class="totals-toolbar">
           <span class="totals-heading">Comparison (${comparisons.length})</span>
