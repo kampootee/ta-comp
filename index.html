@@ -6,27 +6,29 @@
   <title>Pembs Takeaway Comparator</title>
   <style>
     :root {
-      --bg: #f4f6f8;
-      --surface: #ffffff;
-      --surface-subtle: #f8fafc;
-      --border: #e2e8f0;
-      --border-strong: #cbd5e1;
-      --text: #0f172a;
-      --text-secondary: #475569;
-      --muted: #64748b;
-      --primary: #1e293b;
-      --primary-hover: #0f172a;
-      --accent: #0f766e;
-      --accent-soft: #f0fdfa;
-      --green: #15803d;
-      --green-soft: #f0fdf4;
-      --amber: #b45309;
-      --amber-soft: #fffbeb;
-      --red: #b91c1c;
-      --red-soft: #fef2f2;
-      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
-      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
-      --shadow-lg: 0 -8px 28px rgba(15, 23, 42, 0.12);
+      --bg: #121316;
+      --surface: #1a1c20;
+      --surface-subtle: #22252b;
+      --surface-hover: #282c34;
+      --border: #2e323b;
+      --border-strong: #3f4451;
+      --text: #f3f4f6;
+      --text-secondary: #d1d5db;
+      --muted: #9ca3af;
+      --primary: #e5e7eb;
+      --primary-text: #111827;
+      --primary-hover: #ffffff;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #34d399;
+      --green-soft: rgba(16, 185, 129, 0.13);
+      --amber: #fbbf24;
+      --amber-soft: rgba(245, 158, 11, 0.13);
+      --red: #f87171;
+      --red-soft: rgba(239, 68, 68, 0.13);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 -10px 30px rgba(0, 0, 0, 0.55);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
@@ -90,7 +92,7 @@
 
     button {
       background: var(--primary);
-      color: #ffffff;
+      color: var(--primary-text);
       border: 1px solid transparent;
       padding: 0.52rem 0.9rem;
       border-radius: 0.5rem;
@@ -109,13 +111,12 @@
     button:disabled { opacity: 0.5; cursor: not-allowed; }
 
     button.secondary {
-      background: var(--surface);
+      background: var(--surface-subtle);
       color: var(--text-secondary);
       border: 1px solid var(--border);
-      box-shadow: var(--shadow-sm);
     }
     button.secondary:hover {
-      background: var(--surface-subtle);
+      background: var(--surface-hover);
       color: var(--text);
       border-color: var(--border-strong);
     }
@@ -134,7 +135,7 @@
     }
 
     button.swap-btn {
-      background: var(--surface);
+      background: var(--surface-subtle);
       color: var(--accent);
       border: 1px solid var(--border);
       padding: 0.28rem 0.6rem;
@@ -144,7 +145,7 @@
     }
     button.swap-btn:hover {
       background: var(--accent-soft);
-      border-color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.35);
     }
 
     /* Step Breadcrumb Bar */
@@ -174,14 +175,14 @@
       border: 1px solid var(--border);
     }
     .step-badge.active {
-      color: #ffffff;
+      color: var(--primary-text);
       background: var(--primary);
       border-color: var(--primary);
     }
     .step-badge.done {
-      color: var(--accent);
-      background: var(--accent-soft);
-      border-color: rgba(15, 118, 110, 0.2);
+      color: var(--green);
+      background: var(--green-soft);
+      border-color: rgba(52, 211, 153, 0.22);
       cursor: pointer;
     }
 
@@ -209,12 +210,13 @@
       padding: 1.35rem;
       cursor: pointer;
       box-shadow: var(--shadow-sm);
-      transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+      transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s, background 0.15s;
       display: flex;
       flex-direction: column;
       gap: 0.35rem;
     }
     .cuisine-card:hover {
+      background: var(--surface-subtle);
       border-color: var(--border-strong);
       box-shadow: var(--shadow-md);
       transform: translateY(-1px);
@@ -288,17 +290,20 @@
     .search-input-wrap input {
       width: 100%;
       background: var(--surface-subtle);
-      border: 1px solid var(--border-strong);
+      border: 1px solid var(--border);
       color: var(--text);
       padding: 0.75rem 2.4rem 0.75rem 2.45rem;
       border-radius: 0.6rem;
       font-size: 16px;
       transition: border-color 0.15s, background 0.15s;
     }
+    .search-input-wrap input::placeholder {
+      color: var(--muted);
+    }
     .search-input-wrap input:focus {
       outline: none;
-      background: var(--surface);
-      border-color: var(--primary);
+      background: var(--bg);
+      border-color: var(--border-strong);
     }
     .search-icon {
       position: absolute;
@@ -383,7 +388,7 @@
     }
 
     .search-result-row {
-      background: var(--surface);
+      background: var(--surface-subtle);
       border: 1px solid var(--border);
       border-radius: 0.65rem;
       padding: 0.8rem 0.9rem;
@@ -392,9 +397,10 @@
       align-items: center;
       gap: 0.75rem;
       flex-wrap: wrap;
-      transition: border-color 0.15s;
+      transition: border-color 0.15s, background 0.15s;
     }
     .search-result-row:hover {
+      background: var(--surface-hover);
       border-color: var(--border-strong);
     }
     .sr-details { flex: 1 1 220px; }
@@ -428,12 +434,12 @@
       }
     }
 
-    /* Muted, Professional Tags */
+    /* Muted, Graphite-Appropriate Tags */
     .tag-muted {
       font-size: 0.7rem;
       font-weight: 500;
       color: var(--text-secondary);
-      background: var(--surface-subtle);
+      background: var(--surface);
       border: 1px solid var(--border);
       padding: 0.1rem 0.45rem;
       border-radius: 0.3rem;
@@ -447,9 +453,9 @@
       border-radius: 0.3rem;
     }
     .price-range-text {
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       font-weight: 600;
-      color: var(--text-secondary);
+      color: var(--text);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
@@ -477,7 +483,7 @@
         display: none;
         position: fixed;
         inset: 0;
-        background: rgba(15, 23, 42, 0.45);
+        background: rgba(0, 0, 0, 0.65);
         backdrop-filter: blur(2px);
         z-index: 90;
       }
@@ -507,7 +513,7 @@
         right: 0;
         bottom: 0;
         z-index: 80;
-        background: rgba(255, 255, 255, 0.96);
+        background: rgba(26, 28, 32, 0.96);
         backdrop-filter: blur(10px);
         border-top: 1px solid var(--border);
         padding: 0.7rem 1rem calc(0.7rem + var(--safe-bottom)) 1rem;
@@ -515,7 +521,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 0.75rem;
-        box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+        box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.45);
       }
       .msb-info { min-width: 0; flex: 1; }
       .msb-top {
@@ -530,7 +536,7 @@
       }
       .msb-count-pill {
         background: var(--primary);
-        color: #ffffff;
+        color: var(--primary-text);
         padding: 0.04rem 0.45rem;
         border-radius: 999px;
         font-weight: 700;
@@ -585,7 +591,7 @@
       padding: 0;
       border-radius: 0.38rem;
     }
-    .qty-btn:hover { background: var(--surface-subtle); border-color: var(--border-strong); }
+    .qty-btn:hover { background: var(--surface-hover); border-color: var(--border-strong); }
     .qty-val { font-size: 0.85rem; font-weight: 700; min-width: 18px; text-align: center; }
 
     .totals-toolbar {
@@ -604,19 +610,18 @@
     }
 
     .total-card {
-      background: var(--surface);
+      background: var(--surface-subtle);
       border: 1px solid var(--border);
       border-radius: 0.7rem;
       padding: 0.9rem;
       margin-bottom: 0.65rem;
-      box-shadow: var(--shadow-sm);
     }
     .total-card.winner {
-      border-color: rgba(21, 128, 61, 0.35);
-      background: linear-gradient(180deg, var(--green-soft) 0%, var(--surface) 45%);
+      border-color: rgba(52, 211, 153, 0.35);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.1) 0%, var(--surface-subtle) 55%);
     }
     .total-card.partial {
-      background: var(--surface-subtle);
+      background: var(--bg);
     }
     .total-top {
       display: flex;
@@ -631,13 +636,13 @@
 
     .total-price-box { text-align: right; }
     .total-price {
-      font-size: 1.18rem;
+      font-size: 1.2rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       color: var(--text);
     }
     .total-card.winner .total-price { color: var(--green); }
-    .total-diff { font-size: 0.72rem; font-weight: 600; }
+    .total-diff { font-size: 0.73rem; font-weight: 600; }
     .total-diff.cheapest { color: var(--green); }
     .total-diff.more { color: var(--muted); }
     .total-diff.partial-note { color: var(--amber); }
@@ -657,13 +662,13 @@
     .pill-green { background: var(--green-soft); color: var(--green); }
     .pill-amber { background: var(--amber-soft); color: var(--amber); }
     .pill-red { background: var(--red-soft); color: var(--red); }
-    .pill-neutral { background: var(--surface-subtle); color: var(--text-secondary); border: 1px solid var(--border); }
+    .pill-neutral { background: var(--surface); color: var(--text-secondary); border: 1px solid var(--border); }
 
     .missing-callout {
       margin-top: 0.6rem;
       padding: 0.6rem 0.7rem;
       border-radius: 0.5rem;
-      background: var(--surface-subtle);
+      background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text-secondary);
       font-size: 0.78rem;
@@ -680,7 +685,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 0.5rem;
-      background: var(--surface);
+      background: var(--surface-subtle);
       border: 1px solid var(--border);
       padding: 0.35rem 0.55rem;
       border-radius: 0.4rem;
@@ -723,8 +728,8 @@
       display: inline-block;
       width: 12px;
       height: 12px;
-      border: 2px solid rgba(255, 255, 255, 0.35);
-      border-top-color: #ffffff;
+      border: 2px solid rgba(17, 24, 39, 0.3);
+      border-top-color: #111827;
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
     }
@@ -1200,7 +1205,6 @@
       const catSelect = document.getElementById("categoryFilter");
       const selectedCat = catSelect.value;
 
-      // Populate Area / Town dropdown dynamically from DATA Col C
       const allCuisineTakeaways = takeaways.filter(t => t.foodType === selectedCuisine);
       const uniqueAreas = [...new Set(allCuisineTakeaways.map(t => t.location).filter(Boolean))].sort();
       areaSelect.innerHTML = `<option value="ALL">All Areas (${uniqueAreas.length})</option>` +
@@ -1575,12 +1579,10 @@
         .filter(c => c.missingItems.length > 0)
         .sort((a, b) => a.missingItems.length - b.missingItems.length || sortFn(a, b));
 
-      // Lowest complete basket price regardless of sort order
       const lowestCompleteTotal = fullMatches.length
         ? Math.min(...fullMatches.map(c => c.total))
         : null;
 
-      // Update Pinned Mobile Sticky Bar with Cheapest Place
       if (fullMatches.length > 0) {
         const cheapest = [...fullMatches].sort((a, b) => a.total - b.total)[0];
         msbSummaryEl.innerHTML = `Lowest: ${cheapest.takeaway.name} (${cheapest.takeaway.location}) • <span class="price">£${cheapest.total.toFixed(2)}</span>`;
