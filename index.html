@@ -558,6 +558,36 @@
       }
     }
 
+    /* Delivery / Collection toggle + customer postcode */
+    .fulfil-toggle {
+      display: flex;
+      gap: 0.4rem;
+      margin-bottom: 0.7rem;
+    }
+    .fulfil-toggle button { flex: 1; }
+    .loc-box { margin-bottom: 1rem; }
+    .loc-row { display: flex; gap: 0.4rem; }
+    .loc-row input {
+      flex: 1;
+      min-width: 0;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.55rem 0.7rem;
+      border-radius: 0.55rem;
+      font-size: 16px;
+      text-transform: uppercase;
+    }
+    .loc-row input::placeholder { color: var(--muted); text-transform: none; }
+    .loc-row input:focus { outline: none; border-color: var(--border-strong); }
+    .loc-status {
+      margin-top: 0.4rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .loc-status.ok { color: var(--green); }
+    .loc-status.err { color: var(--red); }
+
     /* Basket Items & Ranking Cards */
     .basket-list {
       display: flex;
@@ -717,6 +747,10 @@
       align-items: center;
       gap: 0.5rem;
     }
+    .breakdown-line.subtotal {
+      border-top: 1px dashed var(--border);
+      padding-top: 0.35rem;
+    }
 
     .empty-msg {
       text-align: center;
@@ -809,7 +843,7 @@
             </div>
 
             <div class="area-note">
-              <span>Ordering from outside town? Check each takeaway's location before ordering delivery.</span>
+              <span>Enter your postcode in the basket to check each takeaway's delivery range.</span>
             </div>
           </div>
 
@@ -827,6 +861,29 @@
               <button class="secondary mobile-drawer-close" onclick="closeMobileDrawer()" style="padding:0.32rem 0.65rem; font-size:0.8rem;">Done</button>
             </div>
           </div>
+
+          <!-- Delivery / Collection -->
+          <div class="fulfil-toggle">
+            <button id="modeDeliveryBtn" onclick="setFulfilMode('DELIVERY')">🛵 Delivery</button>
+            <button id="modeCollectionBtn" class="secondary" onclick="setFulfilMode('COLLECTION')">🛍 Collection</button>
+          </div>
+
+          <!-- Customer postcode -->
+          <div class="loc-box">
+            <div class="loc-row">
+              <input
+                type="text"
+                id="postcodeInput"
+                placeholder="Your postcode, e.g. SA61 1AA"
+                autocomplete="postal-code"
+                onkeydown="if(event.key==='Enter'){setUserPostcode();}"
+              />
+              <button class="secondary" onclick="setUserPostcode()">Set</button>
+              <button class="secondary" onclick="useMyLocation()" title="Use my location" aria-label="Use my location">📍</button>
+            </div>
+            <div class="loc-status" id="locStatus"></div>
+          </div>
+
           <div id="basketContainer"></div>
         </aside>
       </div>
@@ -848,17 +905,175 @@
   <script>
     const SHEET_ID = "1nnTPQbYZM-DpArLAapWGj_LJ8pKi_BJDG4WNFUEMn3A";
     const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const DEFAULT_RADIUS_MILES = 10;
 
     let takeaways = [];
     let menus = {};
     let selectedCuisine = null;
     let basket = []; // { key, label, qty }
     let customOverrides = {};
-    let basketSortMode = "PRICE"; // "PRICE" | "AREA" | "DISTANCE"
+    let basketSortMode = "PRICE"; // "PRICE" | "AREA" | "NEAREST"
+    let fulfilMode = "DELIVERY";  // "DELIVERY" | "COLLECTION"
+    let userLoc = null;           // { lat, lng, label }
+    let locMessage = null;        // { text, kind } kind: "ok" | "err" | undefined
 
     if (window.self !== window.top) {
       document.getElementById("popoutBtn").style.display = "inline-flex";
     }
+
+    /* ---------- Small helpers ---------- */
+
+    function parseMoney(v) {
+      const n = parseFloat(String(v || "").replace(/[^0-9.]/g, ""));
+      return isNaN(n) ? 0 : n;
+    }
+
+    // Column L: yes = they deliver, no = collection only. Blank = assume delivers.
+    function parseDelivers(v) {
+      const s = String(v || "").trim().toLowerCase();
+      if (!s) return true;
+      return !["no", "n", "false", "0", "collection", "collection only"].includes(s);
+    }
+
+    function parseRadius(v) {
+      const n = parseFloat(String(v || "").replace(/[^0-9.]/g, ""));
+      return isNaN(n) || n <= 0 ? DEFAULT_RADIUS_MILES : n;
+    }
+
+    function normPC(p) {
+      return (p || "").toUpperCase().replace(/\s+/g, "");
+    }
+
+    function milesBetween(a, b) {
+      const R = 3958.8;
+      const rad = d => d * Math.PI / 180;
+      const dLat = rad(b.lat - a.lat);
+      const dLng = rad(b.lng - a.lng);
+      const h = Math.sin(dLat / 2) ** 2 +
+                Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(h));
+    }
+
+    function lsGet(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function lsSet(key, value) {
+      try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+    }
+
+    /* ---------- Postcode lookups (postcodes.io, free, no key) ---------- */
+
+    async function geocodePostcodes(list) {
+      let cache = {};
+      try { cache = JSON.parse(lsGet("pcCache") || "{}"); } catch (e) { cache = {}; }
+
+      const todo = [...new Set(list.map(normPC).filter(Boolean))].filter(p => !cache[p]);
+      for (let i = 0; i < todo.length; i += 100) {
+        const res = await fetch("https://api.postcodes.io/postcodes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ postcodes: todo.slice(i, i + 100) })
+        });
+        if (!res.ok) throw new Error("Postcode lookup failed");
+        const json = await res.json();
+        (json.result || []).forEach(r => {
+          if (r.result) {
+            cache[normPC(r.query)] = { lat: r.result.latitude, lng: r.result.longitude };
+          }
+        });
+      }
+      lsSet("pcCache", JSON.stringify(cache));
+      return cache;
+    }
+
+    async function lookupPostcode(pc) {
+      const res = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(normPC(pc))}`);
+      if (!res.ok) return null;
+      const j = await res.json();
+      return j.result ? { lat: j.result.latitude, lng: j.result.longitude } : null;
+    }
+
+    async function setUserPostcode() {
+      const input = document.getElementById("postcodeInput");
+      const raw = input.value.trim();
+      if (!raw) {
+        userLoc = null;
+        lsSet("userPostcode", "");
+        locMessage = null;
+        renderStage2();
+        return;
+      }
+      locMessage = { text: "Looking up postcode...", kind: "" };
+      updateLocStatus();
+      try {
+        const loc = await lookupPostcode(raw);
+        if (!loc) {
+          locMessage = { text: "Postcode not found. Check it and try again.", kind: "err" };
+          updateLocStatus();
+          return;
+        }
+        const label = raw.toUpperCase();
+        userLoc = { ...loc, label };
+        lsSet("userPostcode", label);
+        locMessage = null;
+        renderStage2();
+      } catch (err) {
+        locMessage = { text: "Couldn't reach the postcode service. Try again.", kind: "err" };
+        updateLocStatus();
+      }
+    }
+
+    function useMyLocation() {
+      if (!navigator.geolocation) {
+        locMessage = { text: "Location isn't available on this device.", kind: "err" };
+        updateLocStatus();
+        return;
+      }
+      locMessage = { text: "Getting your location...", kind: "" };
+      updateLocStatus();
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          userLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude, label: "your current location" };
+          document.getElementById("postcodeInput").value = "";
+          locMessage = null;
+          renderStage2();
+        },
+        () => {
+          locMessage = { text: "Couldn't get your location. Enter a postcode instead.", kind: "err" };
+          updateLocStatus();
+        },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+      );
+    }
+
+    function updateLocStatus() {
+      const el = document.getElementById("locStatus");
+      if (!el) return;
+      if (locMessage) {
+        el.textContent = locMessage.text;
+        el.className = "loc-status " + (locMessage.kind || "");
+      } else if (userLoc) {
+        el.textContent = `Using ${userLoc.label}. Distances are straight-line miles.`;
+        el.className = "loc-status ok";
+      } else {
+        el.textContent = "Add your postcode to check delivery range and distance.";
+        el.className = "loc-status";
+      }
+    }
+
+    function updateFulfilUI() {
+      const d = document.getElementById("modeDeliveryBtn");
+      const c = document.getElementById("modeCollectionBtn");
+      d.className = fulfilMode === "DELIVERY" ? "" : "secondary";
+      c.className = fulfilMode === "COLLECTION" ? "" : "secondary";
+    }
+
+    function setFulfilMode(mode) {
+      fulfilMode = mode;
+      renderStage2();
+    }
+
+    /* ---------- Drawer / search UI ---------- */
 
     function openMobileDrawer() {
       document.getElementById("basketPanel").classList.add("open");
@@ -883,6 +1098,8 @@
       document.getElementById("clearSearchBtn").style.display = "none";
       renderStage2();
     }
+
+    /* ---------- Data loading & parsing ---------- */
 
     function getCsvUrl(sheetName) {
       return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}&_t=${Date.now()}`;
@@ -1017,7 +1234,9 @@
 
       try {
         const dataRows = await fetchTab("DATA");
-        // Col A=foodType, B=name, C=location, D=phone, E=opening, F=closing, G=closed, H=sheet, I=optional deliveryRadius/distance
+        // A=foodType, B=name, C=location, D=phone, E=opening, F=closing, G=closed, H=sheet,
+        // I=minimum order, J=delivery price, K=service fee, L=delivers? (yes/no),
+        // M=postcode, N=delivery radius in miles (blank = default)
         takeaways = dataRows.slice(1).map(r => ({
           foodType: (r[0] || "").trim(),
           name: (r[1] || "").trim(),
@@ -1027,7 +1246,13 @@
           closing: (r[5] || "").trim(),
           closed: (r[6] || "").trim(),
           sheet: (r[7] || "").trim(),
-          deliveryRadius: r[8] ? parseFloat(r[8]) : null
+          minOrder: parseMoney(r[8]),
+          deliveryPrice: parseMoney(r[9]),
+          serviceFee: parseMoney(r[10]),
+          delivers: parseDelivers(r[11]),
+          postcode: (r[12] || "").trim(),
+          radius: parseRadius(r[13]),
+          geo: null
         })).filter(t => t.foodType && t.name && t.sheet);
 
         menus = {};
@@ -1047,6 +1272,28 @@
           }
         }));
 
+        // Geocode takeaway postcodes (cached). Failure just means "distance unknown".
+        try {
+          const geo = await geocodePostcodes(takeaways.map(t => t.postcode));
+          takeaways.forEach(t => { t.geo = geo[normPC(t.postcode)] || null; });
+        } catch (err) {
+          console.warn("Postcode geocoding failed:", err);
+        }
+
+        // Restore the customer's saved postcode on first load
+        if (!userLoc) {
+          const saved = lsGet("userPostcode");
+          if (saved) {
+            try {
+              const loc = await lookupPostcode(saved);
+              if (loc) {
+                userLoc = { ...loc, label: saved };
+                document.getElementById("postcodeInput").value = saved;
+              }
+            } catch (err) { /* ignore */ }
+          }
+        }
+
         const uniqueCuisines = [...new Set(takeaways.map(t => t.foodType))];
         document.getElementById("summaryStats").textContent =
           `${uniqueCuisines.length} Cuisine${uniqueCuisines.length !== 1 ? 's' : ''} • ${takeaways.length} Takeaways`;
@@ -1063,6 +1310,8 @@
         btn.disabled = false;
       }
     }
+
+    /* ---------- Stage navigation ---------- */
 
     function goToStage1() {
       selectedCuisine = null;
@@ -1145,6 +1394,8 @@
       }).join("");
     }
 
+    /* ---------- Basket actions ---------- */
+
     function addToBasket(label) {
       const key = normalizeDishName(label);
       const existing = basket.find(b => b.key === key);
@@ -1194,8 +1445,13 @@
       renderStage2();
     }
 
+    /* ---------- Stage 2 rendering ---------- */
+
     function renderStage2() {
       if (!selectedCuisine) return;
+
+      updateFulfilUI();
+      updateLocStatus();
 
       const query = document.getElementById("searchInput").value.trim();
       const queryNorm = normalizeDishName(query);
@@ -1356,9 +1612,13 @@
 
     function renderBasketCard(c, isWinner, lowestCompleteTotal) {
       const isComplete = c.missingItems.length === 0;
+      const isDelivery = fulfilMode === "DELIVERY";
+      const t = c.takeaway;
       let diffHtml = "";
 
-      if (isComplete && lowestCompleteTotal !== null) {
+      if (isComplete && !c.eligible) {
+        diffHtml = `<div class="total-diff partial-note">${!c.inRange ? "Out of range" : "Below minimum"}</div>`;
+      } else if (isComplete && lowestCompleteTotal !== null) {
         const diff = c.total - lowestCompleteTotal;
         diffHtml = diff < 0.009
           ? `<div class="total-diff cheapest">Lowest total</div>`
@@ -1370,7 +1630,7 @@
       let missingNoticeHtml = "";
       if (!isComplete) {
         const blocks = c.missingDetails.map(m => {
-          const safeSheet = c.takeaway.sheet.replace(/'/g, "\\'");
+          const safeSheet = t.sheet.replace(/'/g, "\\'");
           const safeBKey = m.basketKey.replace(/'/g, "\\'");
 
           if (m.candidates.length === 0) {
@@ -1398,17 +1658,50 @@
         missingNoticeHtml = `<div class="missing-callout">${blocks}</div>`;
       }
 
-      const radiusPill = c.takeaway.deliveryRadius
-        ? `<span class="pill pill-neutral">Delivers up to ${c.takeaway.deliveryRadius} mi</span>`
-        : `<span class="pill pill-neutral">Delivery range: check with shop</span>`;
+      // Fees, minimum order and distance pills
+      const pills = [];
+      if (isDelivery) {
+        pills.push(`<span class="pill pill-neutral">Delivery ${t.deliveryPrice > 0 ? '£' + t.deliveryPrice.toFixed(2) : 'free'}</span>`);
+        if (t.serviceFee > 0) {
+          pills.push(`<span class="pill pill-neutral">Service fee £${t.serviceFee.toFixed(2)}</span>`);
+        }
+        if (t.minOrder > 0) {
+          const bad = isComplete && !c.meetsMin;
+          pills.push(`<span class="pill ${bad ? 'pill-red' : 'pill-neutral'}">Min £${t.minOrder.toFixed(2)}</span>`);
+        }
+      } else {
+        pills.push(`<span class="pill pill-neutral">Collection</span>`);
+      }
+
+      if (c.distance !== null) {
+        if (isDelivery && !c.inRange) {
+          pills.push(`<span class="pill pill-red">${c.distance.toFixed(1)} mi · delivers up to ${t.radius} mi</span>`);
+        } else {
+          pills.push(`<span class="pill pill-neutral">${c.distance.toFixed(1)} mi away</span>`);
+        }
+      } else if (isDelivery) {
+        pills.push(userLoc
+          ? `<span class="pill pill-neutral">Distance unknown · check with shop</span>`
+          : `<span class="pill pill-neutral">Delivers up to ${t.radius} mi</span>`);
+      }
+
+      let noticeHtml = "";
+      if (isDelivery && !c.inRange) {
+        noticeHtml += `<div class="missing-callout">Outside delivery range: about ${c.distance.toFixed(1)} miles away, delivers up to ${t.radius}. You could ring ${t.phone ? t.phone : 'the shop'} to ask, or switch to Collection.</div>`;
+      }
+      if (isDelivery && isComplete && !c.meetsMin) {
+        noticeHtml += `<div class="missing-callout">Minimum delivery order is £${t.minOrder.toFixed(2)}. Add <strong>£${c.shortBy.toFixed(2)}</strong> more (items are £${c.itemsTotal.toFixed(2)}).</div>`;
+      }
+
+      const showFeeLines = isDelivery && (c.deliveryFee > 0 || c.serviceFee > 0);
 
       return `
         <div class="total-card ${isWinner ? 'winner' : ''} ${!isComplete ? 'partial' : ''}">
           <div class="total-top">
             <div>
-              <div class="takeaway-name">${c.takeaway.name}</div>
+              <div class="takeaway-name">${t.name}</div>
               <div class="takeaway-sub">
-                ${c.takeaway.location} • <a href="tel:${c.takeaway.phone.replace(/\s+/g, '')}">${c.takeaway.phone}</a>
+                ${t.location} • <a href="tel:${t.phone.replace(/\s+/g, '')}">${t.phone}</a>
               </div>
             </div>
             <div class="total-price-box">
@@ -1419,7 +1712,7 @@
 
           <div class="badge-row">
             <span class="pill ${c.status.isOpen ? 'pill-green' : 'pill-red'}">${c.status.label}</span>
-            ${radiusPill}
+            ${pills.join("")}
             ${isComplete
               ? `<span class="pill pill-neutral">All ${basket.length} items</span>`
               : `<span class="pill pill-amber">${c.missingItems.length} excluded</span>`
@@ -1431,6 +1724,7 @@
           </div>
 
           ${missingNoticeHtml}
+          ${noticeHtml}
 
           <details class="breakdown" open>
             <summary>Itemised breakdown</summary>
@@ -1443,7 +1737,7 @@
                   </div>`;
                 }
                 if (l.matchType === "override") {
-                  const safeSheet = c.takeaway.sheet.replace(/'/g, "\\'");
+                  const safeSheet = t.sheet.replace(/'/g, "\\'");
                   const safeBKey = l.basketKey.replace(/'/g, "\\'");
                   return `<div class="breakdown-line">
                     <span>
@@ -1459,6 +1753,11 @@
                   <span>£${l.cost.toFixed(2)}</span>
                 </div>`;
               }).join("")}
+              ${showFeeLines ? `
+                <div class="breakdown-line subtotal"><span>Items subtotal</span><span>£${c.itemsTotal.toFixed(2)}</span></div>
+                ${c.deliveryFee > 0 ? `<div class="breakdown-line"><span>Delivery</span><span>£${c.deliveryFee.toFixed(2)}</span></div>` : ""}
+                ${c.serviceFee > 0 ? `<div class="breakdown-line"><span>Service fee</span><span>£${c.serviceFee.toFixed(2)}</span></div>` : ""}
+              ` : ""}
             </div>
           </details>
         </div>
@@ -1487,7 +1786,13 @@
         return;
       }
 
-      const comparisons = cuisineTakeaways.map(t => {
+      const isDelivery = fulfilMode === "DELIVERY";
+      const comparableTakeaways = isDelivery
+        ? cuisineTakeaways.filter(t => t.delivers)
+        : cuisineTakeaways;
+      const hiddenCollectionOnly = cuisineTakeaways.length - comparableTakeaways.length;
+
+      const comparisons = comparableTakeaways.map(t => {
         const menuItems = menus[t.sheet] || [];
         let total = 0;
         let matchedCount = 0;
@@ -1547,10 +1852,26 @@
           }
         });
 
+        // Fees, minimum order and range (delivery only)
+        const deliveryFee = isDelivery ? t.deliveryPrice : 0;
+        const serviceFee = isDelivery ? t.serviceFee : 0;
+        const meetsMin = !isDelivery || total >= t.minOrder - 0.009;
+        const shortBy = meetsMin ? 0 : t.minOrder - total;
+        const distance = (userLoc && t.geo) ? milesBetween(userLoc, t.geo) : null;
+        const inRange = !isDelivery || distance === null || distance <= t.radius;
+
         return {
           takeaway: t,
           status: getOpenStatus(t),
-          total,
+          itemsTotal: total,
+          deliveryFee,
+          serviceFee,
+          total: total + deliveryFee + serviceFee,
+          meetsMin,
+          shortBy,
+          distance,
+          inRange,
+          eligible: meetsMin && inRange,
           matchedCount,
           overrideCount,
           missingItems,
@@ -1560,13 +1881,14 @@
       });
 
       const sortFn = (a, b) => {
+        if (a.eligible !== b.eligible) return a.eligible ? -1 : 1;
         if (basketSortMode === "AREA") {
           const areaCmp = (a.takeaway.location || "").localeCompare(b.takeaway.location || "");
           if (areaCmp !== 0) return areaCmp;
-        } else if (basketSortMode === "DISTANCE") {
-          const rA = a.takeaway.deliveryRadius ?? -1;
-          const rB = b.takeaway.deliveryRadius ?? -1;
-          if (rB !== rA) return rB - rA;
+        } else if (basketSortMode === "NEAREST") {
+          const dA = a.distance === null ? Infinity : a.distance;
+          const dB = b.distance === null ? Infinity : b.distance;
+          if (dA !== dB) return dA - dB;
         }
         return a.total - b.total;
       };
@@ -1579,16 +1901,20 @@
         .filter(c => c.missingItems.length > 0)
         .sort((a, b) => a.missingItems.length - b.missingItems.length || sortFn(a, b));
 
-      const lowestCompleteTotal = fullMatches.length
-        ? Math.min(...fullMatches.map(c => c.total))
+      const eligibleFull = fullMatches.filter(c => c.eligible);
+      const lowestCompleteTotal = eligibleFull.length
+        ? Math.min(...eligibleFull.map(c => c.total))
         : null;
 
       if (fullMatches.length > 0) {
-        const cheapest = [...fullMatches].sort((a, b) => a.total - b.total)[0];
-        msbSummaryEl.innerHTML = `Lowest: ${cheapest.takeaway.name} (${cheapest.takeaway.location}) • <span class="price">£${cheapest.total.toFixed(2)}</span>`;
+        const pool = eligibleFull.length ? eligibleFull : fullMatches;
+        const cheapest = [...pool].sort((a, b) => a.total - b.total)[0];
+        msbSummaryEl.innerHTML = `${eligibleFull.length ? 'Lowest' : 'None eligible'}: ${cheapest.takeaway.name} (${cheapest.takeaway.location}) • <span class="price">£${cheapest.total.toFixed(2)}</span>`;
       } else if (partialMatches.length > 0) {
         const bestPartial = partialMatches[0];
-        msbSummaryEl.innerHTML = `${bestPartial.takeaway.name} (${bestPartial.matchedCount}/${basket.length} items) • <span class="price">£${bestPartial.total.toFixed(2)}</span>`;
+        msbSummaryEl.innerHTML = `No shop has everything · ${bestPartial.takeaway.name} (${bestPartial.matchedCount}/${basket.length}) • <span class="price">£${bestPartial.total.toFixed(2)}</span>`;
+      } else if (comparisons.length === 0 && hiddenCollectionOnly > 0) {
+        msbSummaryEl.textContent = `Only collection shops. Switch to Collection.`;
       } else {
         msbSummaryEl.textContent = `${totalQty} item${totalQty !== 1 ? 's' : ''} in basket`;
       }
@@ -1599,27 +1925,39 @@
             <div class="basket-row">
               <div class="basket-item-name">${item.label}</div>
               <div class="qty-controls">
-                <button class="qty-btn" onclick="updateQty('${item.key}', -1)">−</button>
+                <button class="qty-btn" aria-label="Decrease quantity" onclick="updateQty('${item.key}', -1)">−</button>
                 <span class="qty-val">${item.qty}</span>
-                <button class="qty-btn" onclick="updateQty('${item.key}', 1)">+</button>
+                <button class="qty-btn" aria-label="Increase quantity" onclick="updateQty('${item.key}', 1)">+</button>
               </div>
             </div>
           `).join("")}
         </div>
+
+        ${isDelivery && hiddenCollectionOnly > 0
+          ? `<div class="area-note" style="margin:0 0 0.6rem;">${hiddenCollectionOnly} collection-only shop${hiddenCollectionOnly !== 1 ? 's' : ''} hidden. Switch to Collection to see ${hiddenCollectionOnly !== 1 ? 'them' : 'it'}.</div>`
+          : ""}
 
         <div class="totals-toolbar">
           <span class="totals-heading">Comparison (${comparisons.length})</span>
           <select style="width:auto; padding:0.35rem 0.55rem; font-size:0.76rem;" onchange="setBasketSortMode(this.value)">
             <option value="PRICE" ${basketSortMode === 'PRICE' ? 'selected' : ''}>Sort: Lowest Price</option>
             <option value="AREA" ${basketSortMode === 'AREA' ? 'selected' : ''}>Sort: Town / Area</option>
-            <option value="DISTANCE" ${basketSortMode === 'DISTANCE' ? 'selected' : ''}>Sort: Delivery Range</option>
+            <option value="NEAREST" ${basketSortMode === 'NEAREST' ? 'selected' : ''}>Sort: Nearest</option>
           </select>
         </div>
       `;
 
+      if (comparisons.length === 0) {
+        html += `<div class="empty-msg">No ${isDelivery ? 'delivering ' : ''}takeaways match the current filters.</div>`;
+      }
+
       if (fullMatches.length > 0) {
         html += `<div class="totals-heading" style="margin-top:0.5rem;">Complete Basket Matches (${fullMatches.length})</div>`;
-        html += fullMatches.map(c => renderBasketCard(c, Math.abs(c.total - lowestCompleteTotal) < 0.009, lowestCompleteTotal)).join("");
+        html += fullMatches.map(c => renderBasketCard(
+          c,
+          c.eligible && lowestCompleteTotal !== null && Math.abs(c.total - lowestCompleteTotal) < 0.009,
+          lowestCompleteTotal
+        )).join("");
       }
 
       if (partialMatches.length > 0) {
