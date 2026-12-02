@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
   <title>Pembs Takeaway Basket Comparator</title>
   <style>
     :root {
@@ -15,26 +15,35 @@
       --accent: #38bdf8;
       --accent-hover: #7dd3fc;
       --green: #10b981;
-      --green-bg: rgba(16, 185, 129, 0.15);
+      --green-bg: rgba(16, 185, 129, 0.16);
       --amber: #f59e0b;
-      --amber-bg: rgba(245, 158, 11, 0.15);
+      --amber-bg: rgba(245, 158, 11, 0.16);
       --red: #f87171;
-      --red-bg: rgba(239, 68, 68, 0.14);
+      --red-bg: rgba(239, 68, 68, 0.15);
       --spice: #fb923c;
       --cat: #a78bfa;
-      --cat-bg: rgba(167, 139, 250, 0.14);
+      --cat-bg: rgba(167, 139, 250, 0.15);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      min-height: 100dvh;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
-      padding: 1.25rem;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.45;
+      overflow-x: hidden;
     }
 
-    .container { max-width: 1280px; margin: 0 auto; }
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 1rem 1rem 5.5rem 1rem; /* Extra bottom padding so mobile sticky bar never covers last item */
+    }
+    @media (min-width: 961px) {
+      .container { padding: 1.25rem; }
+    }
 
     /* Top Header */
     header {
@@ -42,26 +51,26 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 1rem;
-      padding-bottom: 1rem;
+      gap: 0.75rem;
+      padding-bottom: 0.85rem;
       border-bottom: 1px solid var(--border);
-      margin-bottom: 1.5rem;
+      margin-bottom: 1rem;
     }
-    h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
-    .subtitle { color: var(--muted); font-size: 0.85rem; }
+    h1 { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.8rem; }
 
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
+      gap: 0.5rem;
       flex-wrap: wrap;
     }
     .status-pill {
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       color: var(--muted);
       background: var(--surface);
       border: 1px solid var(--border);
-      padding: 0.35rem 0.75rem;
+      padding: 0.3rem 0.65rem;
       border-radius: 999px;
     }
 
@@ -69,16 +78,19 @@
       background: var(--accent);
       color: #0b1120;
       border: none;
-      padding: 0.55rem 0.95rem;
-      border-radius: 0.5rem;
-      font-weight: 600;
-      font-size: 0.86rem;
+      padding: 0.55rem 0.9rem;
+      border-radius: 0.55rem;
+      font-weight: 700;
+      font-size: 0.85rem;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
-      transition: all 0.15s;
+      justify-content: center;
+      gap: 0.35rem;
+      transition: transform 0.1s, background 0.15s;
+      touch-action: manipulation;
     }
+    button:active { transform: scale(0.97); }
     button:hover { background: var(--accent-hover); }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
     button.ghost {
@@ -90,8 +102,8 @@
     button.danger {
       background: transparent;
       color: var(--red);
-      border: 1px solid rgba(248, 113, 113, 0.3);
-      padding: 0.3rem 0.65rem;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      padding: 0.35rem 0.65rem;
       font-size: 0.78rem;
     }
     button.danger:hover { background: var(--red-bg); }
@@ -99,14 +111,11 @@
       background: rgba(56, 189, 248, 0.15);
       color: var(--accent);
       border: 1px solid rgba(56, 189, 248, 0.35);
-      padding: 0.22rem 0.55rem;
-      font-size: 0.75rem;
-      border-radius: 0.35rem;
+      padding: 0.3rem 0.6rem;
+      font-size: 0.76rem;
+      border-radius: 0.4rem;
     }
-    button.swap-btn:hover {
-      background: var(--accent);
-      color: #0b1120;
-    }
+    button.swap-btn:hover { background: var(--accent); color: #0b1120; }
 
     /* Step Indicator Bar */
     .flow-bar {
@@ -114,26 +123,26 @@
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 0.75rem;
+      gap: 0.6rem;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 0.75rem;
-      padding: 0.75rem 1.1rem;
-      margin-bottom: 1.5rem;
+      padding: 0.65rem 0.9rem;
+      margin-bottom: 1.15rem;
     }
     .flow-steps {
       display: flex;
       align-items: center;
-      gap: 0.65rem;
-      font-size: 0.88rem;
+      gap: 0.5rem;
+      font-size: 0.82rem;
     }
     .step-badge {
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
-      padding: 0.3rem 0.7rem;
+      gap: 0.35rem;
+      padding: 0.28rem 0.65rem;
       border-radius: 999px;
-      font-weight: 600;
+      font-weight: 700;
       color: var(--muted);
       background: var(--bg);
       border: 1px solid var(--border);
@@ -151,54 +160,33 @@
     }
 
     /* STAGE 1: Cuisine Picker Grid */
-    .stage-title {
-      font-size: 1.25rem;
-      font-weight: 700;
-      margin-bottom: 0.35rem;
-    }
-    .stage-desc {
-      color: var(--muted);
-      font-size: 0.92rem;
-      margin-bottom: 1.25rem;
-    }
+    .stage-title { font-size: 1.2rem; font-weight: 800; margin-bottom: 0.3rem; }
+    .stage-desc { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.15rem; }
     .cuisine-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-      gap: 1rem;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 0.85rem;
     }
     .cuisine-card {
       background: var(--surface);
       border: 2px solid var(--border);
-      border-radius: 0.9rem;
-      padding: 1.4rem;
+      border-radius: 0.85rem;
+      padding: 1.25rem;
       cursor: pointer;
       transition: all 0.15s;
       display: flex;
       flex-direction: column;
-      gap: 0.5rem;
+      gap: 0.45rem;
     }
-    .cuisine-card:hover {
+    .cuisine-card:hover, .cuisine-card:active {
       border-color: var(--accent);
       background: var(--surface-elevated);
-      transform: translateY(-2px);
     }
-    .cuisine-name {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--text);
-    }
-    .cuisine-meta {
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-    .cuisine-cta {
-      margin-top: 0.5rem;
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: var(--accent);
-    }
+    .cuisine-name { font-size: 1.2rem; font-weight: 800; color: var(--text); }
+    .cuisine-meta { font-size: 0.84rem; color: var(--muted); }
+    .cuisine-cta { margin-top: 0.35rem; font-size: 0.82rem; font-weight: 700; color: var(--accent); }
 
-    /* STAGE 2: Focused 2-Column Workspace (Search Left, Basket Comparison Right) */
+    /* STAGE 2: Responsive Layout (Single-column native scroll on mobile, 2-col on desktop) */
     .basket-workspace {
       display: grid;
       grid-template-columns: 1.15fr 1fr;
@@ -206,44 +194,56 @@
       align-items: start;
     }
     @media (max-width: 960px) {
-      .basket-workspace { grid-template-columns: 1fr; }
+      .basket-workspace {
+        display: block;
+      }
     }
 
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 0.9rem;
-      padding: 1.25rem;
+      padding: 1.1rem;
     }
     .panel-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 0.5rem;
-      margin-bottom: 1rem;
-      padding-bottom: 0.75rem;
+      margin-bottom: 0.9rem;
+      padding-bottom: 0.65rem;
       border-bottom: 1px solid var(--border);
     }
     .panel-title {
-      font-size: 0.95rem;
-      font-weight: 700;
+      font-size: 0.92rem;
+      font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
 
-    /* Search Controls */
+    /* Sticky Search Bar on Mobile so you can filter anywhere on the page */
+    .sticky-search-controls {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      padding-top: 0.25rem;
+      padding-bottom: 0.75rem;
+      margin-bottom: 0.5rem;
+      border-bottom: 1px solid rgba(38, 51, 77, 0.6);
+    }
     .search-input-wrap {
       position: relative;
-      margin-bottom: 0.75rem;
+      margin-bottom: 0.6rem;
     }
     .search-input-wrap input {
       width: 100%;
       background: var(--bg);
       border: 2px solid var(--border);
       color: var(--text);
-      padding: 0.85rem 1rem 0.85rem 2.65rem;
+      padding: 0.8rem 2.5rem 0.8rem 2.5rem;
       border-radius: 0.65rem;
-      font-size: 1.02rem;
+      font-size: 16px; /* Prevents iOS auto-zoom on focus */
     }
     .search-input-wrap input:focus {
       outline: none;
@@ -251,67 +251,80 @@
     }
     .search-icon {
       position: absolute;
-      left: 0.95rem;
+      left: 0.85rem;
       top: 50%;
       transform: translateY(-50%);
       color: var(--muted);
       pointer-events: none;
     }
+    .clear-search-btn {
+      position: absolute;
+      right: 0.65rem;
+      top: 50%;
+      transform: translateY(-50%);
+      background: var(--surface-elevated);
+      color: var(--muted);
+      border: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      padding: 0;
+      font-size: 0.8rem;
+      display: none;
+    }
     .filter-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 0.65rem;
-      margin-bottom: 0.9rem;
-    }
-    @media (max-width: 540px) {
-      .filter-row { grid-template-columns: 1fr; }
+      gap: 0.55rem;
     }
     select {
       background: var(--bg);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 0.65rem 0.85rem;
+      padding: 0.6rem 0.75rem;
       border-radius: 0.6rem;
-      font-size: 0.88rem;
+      font-size: 14px;
       width: 100%;
     }
 
     .search-results-header {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
       color: var(--accent);
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      margin-bottom: 0.55rem;
+      margin: 0.65rem 0 0.5rem;
     }
 
-    /* Full-Width Search Results List — Unlimited & Scrollable */
+    /* Native document flow on mobile (NO inner iframe-like scroll trap!) */
     .search-results-list {
       display: flex;
       flex-direction: column;
       gap: 0.6rem;
-      max-height: 620px;
-      overflow-y: auto;
-      padding-right: 0.25rem;
     }
+    @media (min-width: 961px) {
+      .search-results-list {
+        max-height: 640px;
+        overflow-y: auto;
+        padding-right: 0.25rem;
+      }
+    }
+
     .search-result-row {
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 0.65rem;
-      padding: 0.85rem 1rem;
+      padding: 0.85rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 0.85rem;
+      gap: 0.75rem;
       flex-wrap: wrap;
     }
-    .search-result-row:hover {
-      border-color: rgba(56, 189, 248, 0.45);
-    }
-    .sr-details { flex: 1 1 260px; }
+    .sr-details { flex: 1 1 220px; }
     .sr-title {
-      font-size: 0.98rem;
-      font-weight: 600;
+      font-size: 0.96rem;
+      font-weight: 700;
       color: var(--text);
       line-height: 1.35;
     }
@@ -319,47 +332,55 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.45rem;
+      gap: 0.4rem;
       margin-top: 0.35rem;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--muted);
     }
     .sr-actions {
       display: flex;
       align-items: center;
-      gap: 0.7rem;
-      flex-shrink: 0;
+      justify-content: space-between;
+      gap: 0.65rem;
+      margin-left: auto;
+    }
+    @media (max-width: 520px) {
+      .sr-actions {
+        width: 100%;
+        padding-top: 0.5rem;
+        border-top: 1px dashed rgba(38, 51, 77, 0.7);
+      }
     }
 
     /* Badges */
     .tag-cat {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
       color: var(--cat);
       background: var(--cat-bg);
-      padding: 0.12rem 0.5rem;
+      padding: 0.12rem 0.48rem;
       border-radius: 0.25rem;
       text-transform: capitalize;
     }
     .tag-num {
-      font-size: 0.72rem;
-      font-weight: 600;
+      font-size: 0.7rem;
+      font-weight: 700;
       color: var(--muted);
       background: rgba(148, 163, 184, 0.12);
-      padding: 0.12rem 0.45rem;
+      padding: 0.12rem 0.42rem;
       border-radius: 0.25rem;
     }
     .tag-spice {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       color: var(--spice);
       background: rgba(251, 146, 60, 0.12);
-      padding: 0.12rem 0.45rem;
+      padding: 0.12rem 0.42rem;
       border-radius: 0.25rem;
     }
     .spread-badge {
       font-size: 0.76rem;
       font-weight: 700;
-      padding: 0.22rem 0.55rem;
+      padding: 0.24rem 0.55rem;
       border-radius: 0.4rem;
       background: var(--green-bg);
       color: var(--green);
@@ -370,12 +391,113 @@
       color: var(--muted);
     }
 
+    /* Desktop Sticky Basket vs Mobile Slide-Up Comparison Drawer */
+    @media (min-width: 961px) {
+      .basket-drawer-backdrop { display: none !important; }
+      .mobile-sticky-bar { display: none !important; }
+      .mobile-drawer-close { display: none !important; }
+      .basket-panel {
+        position: sticky;
+        top: 1rem;
+        max-height: calc(100vh - 2rem);
+        overflow-y: auto;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .basket-drawer-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(5, 9, 20, 0.78);
+        backdrop-filter: blur(3px);
+        z-index: 90;
+      }
+      .basket-drawer-backdrop.open { display: block; }
+
+      .basket-panel {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 100;
+        max-height: 88dvh;
+        overflow-y: auto;
+        border-radius: 1.15rem 1.15rem 0 0;
+        border-bottom: none;
+        box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.65);
+        transform: translateY(105%);
+        transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+        padding-bottom: calc(1.5rem + var(--safe-bottom));
+      }
+      .basket-panel.open {
+        transform: translateY(0);
+      }
+
+      /* Always-Visible Pinned Bottom Bar on Mobile */
+      .mobile-sticky-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 80;
+        background: rgba(19, 28, 49, 0.96);
+        backdrop-filter: blur(10px);
+        border-top: 1px solid var(--border);
+        padding: 0.7rem 1rem calc(0.7rem + var(--safe-bottom)) 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45);
+      }
+      .msb-info {
+        min-width: 0;
+        flex: 1;
+      }
+      .msb-top {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-size: 0.76rem;
+        color: var(--muted);
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+      }
+      .msb-count-pill {
+        background: var(--accent);
+        color: #0b1120;
+        padding: 0.05rem 0.45rem;
+        border-radius: 999px;
+        font-weight: 800;
+      }
+      .msb-winner {
+        font-size: 0.96rem;
+        font-weight: 800;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-top: 0.1rem;
+      }
+      .msb-winner span.price {
+        color: var(--green);
+      }
+      .msb-btn {
+        flex-shrink: 0;
+        padding: 0.65rem 0.95rem;
+        font-size: 0.85rem;
+        border-radius: 0.6rem;
+      }
+    }
+
     /* Basket Items & Ranking */
     .basket-list {
       display: flex;
       flex-direction: column;
-      gap: 0.55rem;
-      margin-bottom: 1.15rem;
+      gap: 0.5rem;
+      margin-bottom: 1.1rem;
     }
     .basket-row {
       display: flex;
@@ -384,10 +506,10 @@
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 0.55rem;
-      padding: 0.6rem 0.8rem;
-      gap: 0.65rem;
+      padding: 0.55rem 0.75rem;
+      gap: 0.6rem;
     }
-    .basket-item-name { font-size: 0.9rem; font-weight: 600; }
+    .basket-item-name { font-size: 0.88rem; font-weight: 600; }
     .qty-controls {
       display: inline-flex;
       align-items: center;
@@ -398,33 +520,32 @@
       background: var(--surface-elevated);
       color: var(--text);
       border: 1px solid var(--border);
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       padding: 0;
-      justify-content: center;
-      border-radius: 0.35rem;
+      border-radius: 0.4rem;
     }
     .qty-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--surface-elevated); }
     .qty-val { font-size: 0.88rem; font-weight: 700; min-width: 20px; text-align: center; }
 
     .totals-heading {
-      font-size: 0.78rem;
-      font-weight: 700;
+      font-size: 0.76rem;
+      font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--muted);
-      margin: 1rem 0 0.6rem;
+      margin: 1rem 0 0.55rem;
     }
     .total-card {
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 0.65rem;
-      padding: 0.9rem;
-      margin-bottom: 0.7rem;
+      padding: 0.85rem;
+      margin-bottom: 0.65rem;
     }
     .total-card.winner {
       border-color: var(--green);
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.1), var(--bg));
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.11), var(--bg));
     }
     .total-card.partial {
       border-style: dashed;
@@ -436,21 +557,17 @@
       align-items: flex-start;
       gap: 0.5rem;
     }
-    .takeaway-name { font-weight: 700; font-size: 1.02rem; }
+    .takeaway-name { font-weight: 800; font-size: 1rem; }
     .takeaway-sub { font-size: 0.78rem; color: var(--muted); }
     .takeaway-sub a { color: var(--accent); text-decoration: none; }
-    .takeaway-sub a:hover { text-decoration: underline; }
     .total-price-box { text-align: right; }
     .total-price {
-      font-size: 1.25rem;
+      font-size: 1.22rem;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
     }
     .total-card.winner .total-price { color: var(--green); }
-    .total-diff {
-      font-size: 0.74rem;
-      font-weight: 700;
-    }
+    .total-diff { font-size: 0.73rem; font-weight: 700; }
     .total-diff.cheapest { color: var(--green); }
     .total-diff.more { color: var(--red); }
     .total-diff.partial-note { color: var(--amber); }
@@ -459,12 +576,12 @@
       display: flex;
       flex-wrap: wrap;
       gap: 0.35rem;
-      margin-top: 0.5rem;
+      margin-top: 0.45rem;
     }
     .pill {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
-      padding: 0.16rem 0.5rem;
+      padding: 0.15rem 0.5rem;
       border-radius: 999px;
     }
     .pill-green { background: var(--green-bg); color: var(--green); }
@@ -472,15 +589,14 @@
     .pill-red { background: var(--red-bg); color: var(--red); }
     .pill-blue { background: rgba(56, 189, 248, 0.15); color: var(--accent); }
 
-    /* Missing Item & Opt-In Similar Match Box */
     .missing-callout {
-      margin-top: 0.6rem;
-      padding: 0.55rem 0.7rem;
+      margin-top: 0.55rem;
+      padding: 0.55rem 0.65rem;
       border-radius: 0.5rem;
       background: var(--amber-bg);
       border: 1px solid rgba(245, 158, 11, 0.25);
       color: var(--amber);
-      font-size: 0.79rem;
+      font-size: 0.78rem;
       line-height: 1.45;
     }
     .similar-options {
@@ -496,14 +612,14 @@
       justify-content: space-between;
       align-items: center;
       gap: 0.5rem;
-      background: rgba(11, 17, 32, 0.6);
+      background: rgba(11, 17, 32, 0.65);
       padding: 0.35rem 0.55rem;
       border-radius: 0.4rem;
       color: var(--text);
     }
 
     details.breakdown {
-      margin-top: 0.65rem;
+      margin-top: 0.6rem;
       font-size: 0.8rem;
       color: var(--muted);
     }
@@ -529,7 +645,7 @@
 
     .empty-msg {
       text-align: center;
-      padding: 2.25rem 1rem;
+      padding: 2rem 1rem;
       color: var(--muted);
       font-size: 0.9rem;
     }
@@ -554,8 +670,11 @@
       </div>
       <div class="header-actions">
         <span class="status-pill" id="statusText">Ready</span>
+        <button class="ghost" id="popoutBtn" style="display:none;" onclick="window.open(window.location.href, '_blank')">
+          Full Screen ↗
+        </button>
         <button id="refreshBtn" onclick="loadAllData()">
-          <span>↻</span> Refresh Sheet
+          <span>↻</span> Refresh
         </button>
       </div>
     </header>
@@ -563,11 +682,11 @@
     <!-- Guided Step Progress Bar -->
     <div class="flow-bar">
       <div class="flow-steps">
-        <span class="step-badge active" id="step1Badge" onclick="goToStage1()">1. Choose Cuisine</span>
+        <span class="step-badge active" id="step1Badge" onclick="goToStage1()">1. Cuisine</span>
         <span style="color:var(--muted);">→</span>
-        <span class="step-badge" id="step2Badge">2. Build Basket & Compare Totals</span>
+        <span class="step-badge" id="step2Badge">2. Basket & Totals</span>
       </div>
-      <button class="ghost" id="changeCuisineBtn" onclick="goToStage1()" style="display:none;">
+      <button class="ghost" id="changeCuisineBtn" onclick="goToStage1()" style="display:none; padding:0.35rem 0.7rem; font-size:0.8rem;">
         ← Change Cuisine
       </button>
     </div>
@@ -575,54 +694,73 @@
     <!-- STAGE 1: Select Type of Cuisine (from DATA Col A2:A) -->
     <section id="stage1View">
       <div class="stage-title">What kind of takeaway are you looking for?</div>
-      <div class="stage-desc">Select a cuisine below to search dishes and compare full basket totals across every takeaway in that category.</div>
+      <div class="stage-desc">Tap a cuisine below to search dishes and compare live basket totals.</div>
       <div class="cuisine-grid" id="cuisineGrid"></div>
     </section>
 
     <!-- STAGE 2: Search & Basket Comparison -->
     <section id="stage2View" style="display:none;">
       <div class="basket-workspace">
-        <!-- Left: Dish Finder -->
+        <!-- Dish Finder (Native Page Flow) -->
         <section class="panel">
           <div class="panel-header">
-            <span class="panel-title">1. Find Dishes to Add</span>
+            <span class="panel-title">Find Dishes</span>
             <span style="font-size:0.78rem; color:var(--muted);" id="cuisineTakeawayCount"></span>
           </div>
 
-          <div class="search-input-wrap">
-            <span class="search-icon">🔍</span>
-            <input
-              type="text"
-              id="searchInput"
-              placeholder="Search dishes or menu numbers (e.g. Fried Rice, Beef, 98)..."
-              oninput="renderStage2()"
-            />
-          </div>
+          <div class="sticky-search-controls">
+            <div class="search-input-wrap">
+              <span class="search-icon">🔍</span>
+              <input
+                type="text"
+                id="searchInput"
+                placeholder="Search dishes or menu #..."
+                oninput="onSearchInput()"
+              />
+              <button class="clear-search-btn" id="clearSearchBtn" onclick="clearSearchInput()">✕</button>
+            </div>
 
-          <div class="filter-row">
-            <select id="categoryFilter" onchange="renderStage2()">
-              <option value="ALL">All Categories</option>
-            </select>
-            <select id="statusFilter" onchange="renderStage2()">
-              <option value="ALL">Open & Closed Takeaways</option>
-              <option value="OPEN">Open Right Now Only</option>
-            </select>
+            <div class="filter-row">
+              <select id="categoryFilter" onchange="renderStage2()">
+                <option value="ALL">All Categories</option>
+              </select>
+              <select id="statusFilter" onchange="renderStage2()">
+                <option value="ALL">Open & Closed</option>
+                <option value="OPEN">Open Now Only</option>
+              </select>
+            </div>
           </div>
 
           <div id="searchResultsHeader" class="search-results-header"></div>
           <div class="search-results-list" id="searchResultsList"></div>
         </section>
 
-        <!-- Right: Basket & Cross-Takeaway Total Ranking -->
-        <aside class="panel">
+        <!-- Mobile Backdrop + Basket Comparison Panel (Sticky on Desktop, Slide-Up Drawer on Mobile) -->
+        <div class="basket-drawer-backdrop" id="basketBackdrop" onclick="closeMobileDrawer()"></div>
+        <aside class="panel basket-panel" id="basketPanel">
           <div class="panel-header">
-            <span class="panel-title">2. Basket Comparison (<span id="basketCount">0</span>)</span>
-            <button class="danger" id="clearBasketBtn" onclick="clearBasket()" style="display:none;">Clear Basket</button>
+            <span class="panel-title">Basket Comparison (<span id="basketCount">0</span>)</span>
+            <div style="display:flex; gap:0.45rem; align-items:center;">
+              <button class="danger" id="clearBasketBtn" onclick="clearBasket()" style="display:none;">Clear</button>
+              <button class="ghost mobile-drawer-close" onclick="closeMobileDrawer()" style="padding:0.35rem 0.65rem; font-size:0.8rem;">Done</button>
+            </div>
           </div>
           <div id="basketContainer"></div>
         </aside>
       </div>
     </section>
+  </div>
+
+  <!-- Always-Visible Mobile Sticky Basket Bar -->
+  <div class="mobile-sticky-bar" id="mobileStickyBar" style="display:none;">
+    <div class="msb-info" onclick="openMobileDrawer()" style="cursor:pointer;">
+      <div class="msb-top">
+        <span>Your Basket</span>
+        <span class="msb-count-pill" id="msbCount">0</span>
+      </div>
+      <div class="msb-winner" id="msbSummary">Tap + Add on any dish to compare</div>
+    </div>
+    <button class="msb-btn" onclick="openMobileDrawer()">Compare All ▲</button>
   </div>
 
   <script>
@@ -633,8 +771,36 @@
     let menus = {};
     let selectedCuisine = null;
     let basket = []; // { key, label, qty }
-    // User-approved per-takeaway substitutions: { `${sheetName}::${basketKey}`: menuItemObj }
     let customOverrides = {};
+
+    // Show "Full Screen" escape button automatically if embedded inside a constrained iframe
+    if (window.self !== window.top) {
+      document.getElementById("popoutBtn").style.display = "inline-flex";
+    }
+
+    function openMobileDrawer() {
+      document.getElementById("basketPanel").classList.add("open");
+      document.getElementById("basketBackdrop").classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeMobileDrawer() {
+      document.getElementById("basketPanel").classList.remove("open");
+      document.getElementById("basketBackdrop").classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    function onSearchInput() {
+      const val = document.getElementById("searchInput").value;
+      document.getElementById("clearSearchBtn").style.display = val.length > 0 ? "inline-flex" : "none";
+      renderStage2();
+    }
+
+    function clearSearchInput() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("clearSearchBtn").style.display = "none";
+      renderStage2();
+    }
 
     function getCsvUrl(sheetName) {
       return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}&_t=${Date.now()}`;
@@ -690,7 +856,6 @@
         .filter(w => w.length > 0 && !stopWords.has(w));
     }
 
-    // Strict automatic matcher (exact or identical words reordered)
     function findStrictMenuMatch(menuItems, targetLabel) {
       const targetNorm = normalizeDishName(targetLabel);
       const exact = menuItems.find(m => normalizeDishName(m.nameEn) === targetNorm);
@@ -710,7 +875,6 @@
       return null;
     }
 
-    // Find >= 50% word-overlap candidates ONLY to offer as opt-in buttons when an item is missing
     function findSimilarCandidates(menuItems, targetLabel) {
       const targetTokens = getCoreTokens(targetLabel);
       if (targetTokens.length === 0) return [];
@@ -720,7 +884,6 @@
         const candTokens = getCoreTokens(m.nameEn);
         if (candTokens.length === 0) return;
         const overlap = targetTokens.filter(t => candTokens.includes(t)).length;
-        // Require at least 50% of the requested dish's words to appear in the candidate
         const recall = overlap / targetTokens.length;
         const precision = overlap / candTokens.length;
         const score = (recall + precision) / 2;
@@ -768,7 +931,7 @@
       const btn = document.getElementById("refreshBtn");
       const status = document.getElementById("statusText");
       btn.disabled = true;
-      status.innerHTML = `<span class="spinner"></span> Syncing sheet...`;
+      status.innerHTML = `<span class="spinner"></span> Syncing...`;
 
       try {
         const dataRows = await fetchTab("DATA");
@@ -787,7 +950,6 @@
         await Promise.all(takeaways.map(async (t) => {
           try {
             const rows = await fetchTab(t.sheet);
-            // Col A (0) = Category, Col B (1) = Menu Number, Col C (2) = Dish Name (English), Col D (3) = Ignored, Col E (4) = Notes, Col F (5) = Price
             menus[t.sheet] = rows.slice(1).map(r => ({
               category: (r[0] || "").trim(),
               itemNo: (r[1] || "").trim(),
@@ -803,7 +965,7 @@
 
         const uniqueCuisines = [...new Set(takeaways.map(t => t.foodType))];
         document.getElementById("summaryStats").textContent =
-          `${uniqueCuisines.length} Cuisine${uniqueCuisines.length !== 1 ? 's' : ''} • ${takeaways.length} Takeaways Loaded`;
+          `${uniqueCuisines.length} Cuisine${uniqueCuisines.length !== 1 ? 's' : ''} • ${takeaways.length} Takeaways`;
         status.textContent = `Synced ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 
         if (selectedCuisine && uniqueCuisines.includes(selectedCuisine)) {
@@ -822,15 +984,18 @@
       selectedCuisine = null;
       basket = [];
       customOverrides = {};
+      closeMobileDrawer();
       document.getElementById("searchInput").value = "";
+      document.getElementById("clearSearchBtn").style.display = "none";
       document.getElementById("stage1View").style.display = "block";
       document.getElementById("stage2View").style.display = "none";
       document.getElementById("changeCuisineBtn").style.display = "none";
+      document.getElementById("mobileStickyBar").style.display = "none";
 
       const s1 = document.getElementById("step1Badge");
       const s2 = document.getElementById("step2Badge");
       s1.className = "step-badge active";
-      s1.textContent = "1. Choose Cuisine";
+      s1.textContent = "1. Cuisine";
       s2.className = "step-badge";
 
       renderStage1();
@@ -841,12 +1006,14 @@
       basket = [];
       customOverrides = {};
       document.getElementById("searchInput").value = "";
-      document.getElementById("searchInput").placeholder = `Search ${cuisine} dishes or menu numbers...`;
+      document.getElementById("clearSearchBtn").style.display = "none";
+      document.getElementById("searchInput").placeholder = `Search ${cuisine} dishes or #...`;
       document.getElementById("categoryFilter").value = "ALL";
 
       document.getElementById("stage1View").style.display = "none";
       document.getElementById("stage2View").style.display = "block";
       document.getElementById("changeCuisineBtn").style.display = "inline-flex";
+      document.getElementById("mobileStickyBar").style.display = "flex";
 
       const s1 = document.getElementById("step1Badge");
       const s2 = document.getElementById("step2Badge");
@@ -882,7 +1049,7 @@
           <div class="cuisine-card" onclick="selectCuisine('${safeCuisine}')">
             <div class="cuisine-name">${cuisine}</div>
             <div class="cuisine-meta">
-              ${info.count} takeaway${info.count !== 1 ? 's' : ''} (${info.openCount} open now) • ${info.dishCount} menu items
+              ${info.count} takeaway${info.count !== 1 ? 's' : ''} (${info.openCount} open now) • ${info.dishCount} items
             </div>
             <div class="cuisine-cta">Compare ${cuisine} baskets →</div>
           </div>
@@ -907,7 +1074,6 @@
       basket[idx].qty += delta;
       if (basket[idx].qty <= 0) {
         basket.splice(idx, 1);
-        // Clean up any overrides tied to removed basket item
         Object.keys(customOverrides).forEach(oKey => {
           if (oKey.endsWith(`::${key}`)) delete customOverrides[oKey];
         });
@@ -951,7 +1117,7 @@
       });
 
       document.getElementById("cuisineTakeawayCount").textContent =
-        `${cuisineTakeaways.length} ${selectedCuisine} takeaway${cuisineTakeaways.length !== 1 ? 's' : ''}`;
+        `${cuisineTakeaways.length} ${selectedCuisine} place${cuisineTakeaways.length !== 1 ? 's' : ''}`;
 
       const categorySet = new Set();
       cuisineTakeaways.forEach(t => {
@@ -1024,7 +1190,6 @@
         return true;
       });
 
-      // Sort: exact matches first when searching, otherwise most widely shared dishes first
       const sortedResults = [...filteredDishes].sort((a, b) => {
         if (queryNorm.length > 0) {
           const aExact = a.key === queryNorm || a.itemNos.has(query) ? 1 : 0;
@@ -1045,7 +1210,7 @@
       if (queryNorm.length > 0 || activeCat !== "ALL") {
         resultsHeader.textContent = `Showing all ${sortedResults.length} matching item${sortedResults.length !== 1 ? 's' : ''}`;
       } else {
-        resultsHeader.textContent = `Popular ${selectedCuisine} Dishes (${sortedResults.length} total — type above to search all)`;
+        resultsHeader.textContent = `All ${selectedCuisine} Dishes (${sortedResults.length})`;
       }
 
       if (sortedResults.length === 0) {
@@ -1053,6 +1218,7 @@
       } else {
         resultsList.innerHTML = sortedResults.map(d => {
           const safeLabel = d.nameEn.replace(/'/g, "\\'");
+          const inBasket = basket.find(b => b.key === d.key);
           const spreadHtml = d.offerCount > 1 && d.spread > 0.009
             ? `<span class="spread-badge">£${d.minPrice.toFixed(2)} – £${d.maxPrice.toFixed(2)} (Save £${d.spread.toFixed(2)})</span>`
             : `<span class="spread-badge flat">£${d.minPrice.toFixed(2)}</span>`;
@@ -1064,20 +1230,21 @@
                 <div class="sr-sub">
                   ${d.category ? `<span class="tag-cat">${d.category}</span>` : ""}
                   ${d.itemNoList ? `<span class="tag-num">#${d.itemNoList}</span>` : ""}
-                  <span>At ${d.offerCount}/${cuisineTakeaways.length} takeaways</span>
+                  <span>At ${d.offerCount}/${cuisineTakeaways.length} places</span>
                   ${d.notes ? `<span class="tag-spice">${d.notes}</span>` : ""}
                 </div>
               </div>
               <div class="sr-actions">
                 ${spreadHtml}
-                <button onclick="addToBasket('${safeLabel}')">+ Add</button>
+                <button onclick="addToBasket('${safeLabel}')">
+                  ${inBasket ? `+ Add (${inBasket.qty} in basket)` : `+ Add`}
+                </button>
               </div>
             </div>
           `;
         }).join("");
       }
 
-      // Render Basket & Ranked Takeaway Totals
       renderBasket(cuisineTakeaways);
     }
 
@@ -1094,7 +1261,6 @@
         diffHtml = `<div class="total-diff partial-note">Partial (${c.matchedCount}/${basket.length} items)</div>`;
       }
 
-      // Build missing items + opt-in similar swap buttons
       let missingNoticeHtml = "";
       if (!isComplete) {
         const blocks = c.missingDetails.map(m => {
@@ -1171,7 +1337,7 @@
                   return `<div class="breakdown-line">
                     <span>
                       ${l.qty}× ${l.matchedName}
-                      <em style="color:var(--accent);">(swapped for ${l.requested})</em>
+                      <em style="color:var(--accent);">(swapped)</em>
                       <button class="swap-btn" style="margin-left:0.35rem;" onclick="removeSimilarOverride('${safeSheet}', '${safeBKey}')">Undo</button>
                     </span>
                     <span>£${l.cost.toFixed(2)}</span>
@@ -1193,17 +1359,21 @@
 
     function renderBasket(cuisineTakeaways) {
       const countEl = document.getElementById("basketCount");
+      const msbCountEl = document.getElementById("msbCount");
+      const msbSummaryEl = document.getElementById("msbSummary");
       const clearBtn = document.getElementById("clearBasketBtn");
       const container = document.getElementById("basketContainer");
 
       const totalQty = basket.reduce((sum, item) => sum + item.qty, 0);
       countEl.textContent = totalQty;
+      msbCountEl.textContent = totalQty;
       clearBtn.style.display = basket.length > 0 ? "inline-flex" : "none";
 
       if (basket.length === 0) {
+        msbSummaryEl.innerHTML = `Tap <strong>+ Add</strong> on any dish to compare`;
         container.innerHTML = `
           <div class="empty-msg">
-            Search for ${selectedCuisine} dishes on the left and click <strong>+ Add</strong> to compare your full basket total across all ${cuisineTakeaways.length} ${selectedCuisine} takeaways.
+            Tap <strong>+ Add</strong> on any ${selectedCuisine} dish to compare your live basket total across all ${cuisineTakeaways.length} ${selectedCuisine} takeaways.
           </div>
         `;
         return;
@@ -1290,6 +1460,17 @@
         .sort((a, b) => a.missingItems.length - b.missingItems.length || a.total - b.total);
 
       const lowestCompleteTotal = fullMatches.length ? fullMatches[0].total : null;
+
+      // Update Always-Visible Mobile Sticky Bar with Cheapest Place
+      if (fullMatches.length > 0) {
+        const best = fullMatches[0];
+        msbSummaryEl.innerHTML = `Cheapest: ${best.takeaway.name} • <span class="price">£${best.total.toFixed(2)}</span>`;
+      } else if (partialMatches.length > 0) {
+        const bestPartial = partialMatches[0];
+        msbSummaryEl.innerHTML = `${bestPartial.takeaway.name} (${bestPartial.matchedCount}/${basket.length} items) • <span class="price">£${bestPartial.total.toFixed(2)}</span>`;
+      } else {
+        msbSummaryEl.textContent = `${totalQty} item${totalQty !== 1 ? 's' : ''} in basket`;
+      }
 
       let html = `
         <div class="basket-list">
