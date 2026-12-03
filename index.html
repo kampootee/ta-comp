@@ -285,7 +285,8 @@
     }
     .search-input-wrap {
       position: relative;
-      margin-bottom: 0.6rem;
+      flex: 1;
+      min-width: 0;
     }
     .search-input-wrap input {
       width: 100%;
@@ -330,9 +331,14 @@
       display: none;
     }
     .filter-row {
-      display: grid;
+      display: none;
       grid-template-columns: 1fr 1fr 1fr;
       gap: 0.5rem;
+    }
+    .filter-row.open { display: grid; }
+    @media (min-width: 961px) {
+      .filter-row { display: grid; }
+      .filters-btn { display: none !important; }
     }
     @media (max-width: 600px) {
       .filter-row { grid-template-columns: 1fr 1fr; }
@@ -391,47 +397,33 @@
       background: var(--surface-subtle);
       border: 1px solid var(--border);
       border-radius: 0.65rem;
-      padding: 0.8rem 0.9rem;
+      padding: 0.65rem 0.8rem;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.75rem;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 0.3rem;
       transition: border-color 0.15s, background 0.15s;
     }
     .search-result-row:hover {
       background: var(--surface-hover);
       border-color: var(--border-strong);
     }
-    .sr-details { flex: 1 1 220px; }
+    .sr-main { display: flex; align-items: center; gap: 0.6rem; }
     .sr-title {
-      font-size: 0.94rem;
+      flex: 1;
+      min-width: 0;
+      font-size: 0.92rem;
       font-weight: 600;
       color: var(--text);
-      line-height: 1.35;
+      line-height: 1.3;
     }
+    .sr-price { flex-shrink: 0; }
     .sr-sub {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.4rem;
-      margin-top: 0.3rem;
-      font-size: 0.76rem;
+      gap: 0.35rem;
+      font-size: 0.74rem;
       color: var(--muted);
-    }
-    .sr-actions {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.65rem;
-      margin-left: auto;
-    }
-    @media (max-width: 520px) {
-      .sr-actions {
-        width: 100%;
-        padding-top: 0.5rem;
-        border-top: 1px solid var(--border);
-      }
     }
 
     /* Muted, Graphite-Appropriate Tags */
@@ -762,28 +754,66 @@
       display: inline-block;
       width: 12px;
       height: 12px;
-      border: 2px solid rgba(17, 24, 39, 0.3);
-      border-top-color: #111827;
+      border: 2px solid rgba(156, 163, 175, 0.3);
+      border-top-color: var(--muted);
       border-radius: 50%;
+      vertical-align: -1px;
       animation: spin 0.7s linear infinite;
     }
+    #statusText:not(:empty)::before { content: " · "; }
     @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Search row, filters button */
+    .search-row { display: flex; gap: 0.5rem; margin-bottom: 0.6rem; align-items: stretch; }
+    .filters-btn { flex-shrink: 0; padding: 0.5rem 0.8rem; }
+
+    /* Compact basket controls */
+    .drawer-controls {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 0.7rem;
+      padding: 0.55rem;
+      margin-bottom: 1rem;
+    }
+    .drawer-controls .fulfil-toggle { margin-bottom: 0.55rem; }
+    .drawer-controls .loc-box { margin-bottom: 0; }
+    .loc-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 0.1rem 0.25rem;
+      min-height: 36px;
+    }
+    .loc-change { color: var(--accent); font-weight: 600; font-size: 0.78rem; }
+    .loc-status:empty { display: none; }
+    details.breakdown summary { padding: 0.4rem 0; }
+
+    /* Bigger tap targets on phones */
+    @media (max-width: 960px) {
+      .qty-btn { width: 40px; height: 40px; font-size: 1.05rem; }
+      .fulfil-toggle button, .loc-row button, .sr-main button, .filters-btn { min-height: 44px; }
+      .loc-row input { min-height: 44px; }
+      .swap-btn { min-height: 36px; }
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <div>
-        <h1>Pembs Takeaway Comparator</h1>
-        <div class="subtitle" id="summaryStats">Loading takeaways & menus...</div>
+        <h1 id="appTitle" role="button" tabindex="0"
+            style="cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;"
+            onclick="refreshFromTitle()"
+            onkeydown="if(event.key==='Enter'){refreshFromTitle();}">Pembs Takeaway Comparator</h1>
+        <div class="subtitle"><span id="summaryStats">Loading takeaways & menus...</span><span id="statusText"></span></div>
       </div>
       <div class="header-actions">
-        <span class="status-pill" id="statusText">Ready</span>
         <button class="secondary" id="popoutBtn" style="display:none;" onclick="window.open(window.location.href, '_blank')">
           Full Screen ↗
-        </button>
-        <button id="refreshBtn" onclick="loadAllData()">
-          <span>↻</span> Refresh
         </button>
       </div>
     </header>
@@ -818,18 +848,21 @@
           </div>
 
           <div class="sticky-search-controls">
-            <div class="search-input-wrap">
-              <span class="search-icon">🔍</span>
-              <input
-                type="text"
-                id="searchInput"
-                placeholder="Search dishes or menu #..."
-                oninput="onSearchInput()"
-              />
-              <button class="clear-search-btn" id="clearSearchBtn" onclick="clearSearchInput()">✕</button>
+            <div class="search-row">
+              <div class="search-input-wrap">
+                <span class="search-icon">🔍</span>
+                <input
+                  type="text"
+                  id="searchInput"
+                  placeholder="Search dishes or menu #..."
+                  oninput="onSearchInput()"
+                />
+                <button class="clear-search-btn" id="clearSearchBtn" onclick="clearSearchInput()">✕</button>
+              </div>
+              <button class="secondary filters-btn" id="filtersBtn" onclick="toggleFilters()">Filters</button>
             </div>
 
-            <div class="filter-row">
+            <div class="filter-row" id="filterRow">
               <select id="areaFilter" onchange="renderStage2()">
                 <option value="ALL">All Towns / Areas</option>
               </select>
@@ -842,9 +875,6 @@
               </select>
             </div>
 
-            <div class="area-note">
-              <span>Enter your postcode in the basket to check each takeaway's delivery range.</span>
-            </div>
           </div>
 
           <div id="searchResultsHeader" class="search-results-header"></div>
@@ -862,26 +892,28 @@
             </div>
           </div>
 
-          <!-- Delivery / Collection -->
-          <div class="fulfil-toggle">
-            <button id="modeDeliveryBtn" onclick="setFulfilMode('DELIVERY')">🛵 Delivery</button>
-            <button id="modeCollectionBtn" class="secondary" onclick="setFulfilMode('COLLECTION')">🛍 Collection</button>
-          </div>
-
-          <!-- Customer postcode -->
-          <div class="loc-box">
-            <div class="loc-row">
-              <input
-                type="text"
-                id="postcodeInput"
-                placeholder="Your postcode, e.g. SA61 1AA"
-                autocomplete="postal-code"
-                onkeydown="if(event.key==='Enter'){setUserPostcode();}"
-              />
-              <button class="secondary" onclick="setUserPostcode()">Set</button>
-              <button class="secondary" onclick="useMyLocation()" title="Use my location" aria-label="Use my location">📍</button>
+          <div class="drawer-controls">
+            <div class="fulfil-toggle">
+              <button id="modeDeliveryBtn" onclick="setFulfilMode('DELIVERY')">🛵 Delivery</button>
+              <button id="modeCollectionBtn" class="secondary" onclick="setFulfilMode('COLLECTION')">🛍 Collection</button>
             </div>
-            <div class="loc-status" id="locStatus"></div>
+            <div class="loc-box">
+              <div class="loc-summary" id="locSummary" onclick="editLocation()" role="button" tabindex="0" style="display:none;">
+                <span id="locSummaryText"></span><span class="loc-change">Change</span>
+              </div>
+              <div class="loc-row" id="locEditor">
+                <input
+                  type="text"
+                  id="postcodeInput"
+                  placeholder="Your postcode, e.g. SA61 1AA"
+                  autocomplete="postal-code"
+                  onkeydown="if(event.key==='Enter'){setUserPostcode();}"
+                />
+                <button class="secondary" onclick="setUserPostcode()">Set</button>
+                <button class="secondary" onclick="useMyLocation()" title="Use my location" aria-label="Use my location">📍</button>
+              </div>
+              <div class="loc-status" id="locStatus"></div>
+            </div>
           </div>
 
           <div id="basketContainer"></div>
@@ -916,6 +948,25 @@
     let fulfilMode = "DELIVERY";  // "DELIVERY" | "COLLECTION"
     let userLoc = null;           // { lat, lng, label }
     let locMessage = null;        // { text, kind } kind: "ok" | "err" | undefined
+    let isLoading = false;
+    let lastLoadAt = 0;
+    let editingLoc = false;
+    const openCards = new Set();
+
+    function toggleCard(key, open) {
+      if (open) openCards.add(key); else openCards.delete(key);
+    }
+    function toggleFilters() {
+      document.getElementById("filterRow").classList.toggle("open");
+    }
+    const REFRESH_COOLDOWN_MS = 30000;
+
+    // Clicking the title refreshes the data, but not more than once every 30 seconds
+    function refreshFromTitle() {
+      if (isLoading) return;
+      if (lastLoadAt && Date.now() - lastLoadAt < REFRESH_COOLDOWN_MS) return;
+      loadAllData();
+    }
 
     if (window.self !== window.top) {
       document.getElementById("popoutBtn").style.display = "inline-flex";
@@ -998,6 +1049,7 @@
       const raw = input.value.trim();
       if (!raw) {
         userLoc = null;
+        editingLoc = false;
         lsSet("userPostcode", "");
         locMessage = null;
         renderStage2();
@@ -1014,6 +1066,7 @@
         }
         const label = raw.toUpperCase();
         userLoc = { ...loc, label };
+        editingLoc = false;
         lsSet("userPostcode", label);
         locMessage = null;
         renderStage2();
@@ -1034,6 +1087,7 @@
       navigator.geolocation.getCurrentPosition(
         pos => {
           userLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude, label: "your current location" };
+          editingLoc = false;
           document.getElementById("postcodeInput").value = "";
           locMessage = null;
           renderStage2();
@@ -1046,18 +1100,38 @@
       );
     }
 
+    function editLocation() {
+      editingLoc = true;
+      const input = document.getElementById("postcodeInput");
+      if (userLoc && /^[A-Z0-9 ]+$/.test(userLoc.label)) input.value = userLoc.label;
+      updateLocStatus();
+      input.focus();
+    }
+
     function updateLocStatus() {
-      const el = document.getElementById("locStatus");
-      if (!el) return;
+      const editor = document.getElementById("locEditor");
+      const summary = document.getElementById("locSummary");
+      const status = document.getElementById("locStatus");
+      if (!editor || !summary || !status) return;
+
+      const showEditor = editingLoc || !userLoc;
+      editor.style.display = showEditor ? "flex" : "none";
+      summary.style.display = showEditor ? "none" : "flex";
+
+      if (userLoc) {
+        document.getElementById("locSummaryText").textContent =
+          (fulfilMode === "DELIVERY" ? "📍 Delivering to " : "📍 Distances from ") + userLoc.label;
+      }
+
       if (locMessage) {
-        el.textContent = locMessage.text;
-        el.className = "loc-status " + (locMessage.kind || "");
-      } else if (userLoc) {
-        el.textContent = `Using ${userLoc.label}. Distances are straight-line miles.`;
-        el.className = "loc-status ok";
+        status.textContent = locMessage.text;
+        status.className = "loc-status " + (locMessage.kind || "");
+      } else if (!userLoc) {
+        status.textContent = "Add your postcode to check delivery range and distance.";
+        status.className = "loc-status";
       } else {
-        el.textContent = "Add your postcode to check delivery range and distance.";
-        el.className = "loc-status";
+        status.textContent = "";
+        status.className = "loc-status";
       }
     }
 
@@ -1227,10 +1301,10 @@
     }
 
     async function loadAllData() {
-      const btn = document.getElementById("refreshBtn");
+      if (isLoading) return;
+      isLoading = true;
       const status = document.getElementById("statusText");
-      btn.disabled = true;
-      status.innerHTML = `<span class="spinner"></span> Syncing...`;
+      status.innerHTML = `<span class="spinner"></span> Updating...`;
 
       try {
         const dataRows = await fetchTab("DATA");
@@ -1297,7 +1371,8 @@
         const uniqueCuisines = [...new Set(takeaways.map(t => t.foodType))];
         document.getElementById("summaryStats").textContent =
           `${uniqueCuisines.length} Cuisine${uniqueCuisines.length !== 1 ? 's' : ''} • ${takeaways.length} Takeaways`;
-        status.textContent = `Synced ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+        lastLoadAt = Date.now();
+        status.textContent = `Updated ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 
         if (selectedCuisine && uniqueCuisines.includes(selectedCuisine)) {
           renderStage2();
@@ -1307,7 +1382,7 @@
       } catch (err) {
         status.textContent = `Error: ${err.message}`;
       } finally {
-        btn.disabled = false;
+        isLoading = false;
       }
     }
 
@@ -1497,6 +1572,9 @@
         catSelect.value = "ALL";
       }
       const activeCat = catSelect.value;
+      const activeFilterCount = (activeArea !== "ALL") + (activeCat !== "ALL") + (statusFilter !== "ALL");
+      document.getElementById("filtersBtn").textContent =
+        activeFilterCount ? `Filters (${activeFilterCount})` : "Filters";
 
       const dishMap = new Map();
       cuisineTakeaways.forEach(t => {
@@ -1582,25 +1660,25 @@
           const safeLabel = d.nameEn.replace(/'/g, "\\'");
           const inBasket = basket.find(b => b.key === d.key);
           const priceHtml = d.offerCount > 1 && d.spread > 0.009
-            ? `<span class="price-range-text">£${d.minPrice.toFixed(2)} – £${d.maxPrice.toFixed(2)} <span class="save-hint">(Save £${d.spread.toFixed(2)})</span></span>`
+            ? `<span class="price-range-text">£${d.minPrice.toFixed(2)}–£${d.maxPrice.toFixed(2)}</span>`
             : `<span class="price-range-text">£${d.minPrice.toFixed(2)}</span>`;
 
+          const showSave = d.offerCount > 1 && d.spread > 0.009;
           return `
             <div class="search-result-row">
-              <div class="sr-details">
+              <div class="sr-main">
                 <div class="sr-title">${d.nameEn}</div>
-                <div class="sr-sub">
-                  ${d.category ? `<span class="tag-muted">${d.category}</span>` : ""}
-                  ${d.itemNoList ? `<span class="tag-muted">#${d.itemNoList}</span>` : ""}
-                  <span>${d.offerCount}/${cuisineTakeaways.length} places</span>
-                  ${d.notes ? `<span class="tag-spice">${d.notes}</span>` : ""}
-                </div>
-              </div>
-              <div class="sr-actions">
-                ${priceHtml}
+                <div class="sr-price">${priceHtml}</div>
                 <button class="${inBasket ? 'secondary' : ''}" onclick="addToBasket('${safeLabel}')">
                   ${inBasket ? `+ Add (${inBasket.qty})` : `+ Add`}
                 </button>
+              </div>
+              <div class="sr-sub">
+                ${d.category ? `<span class="tag-muted">${d.category}</span>` : ""}
+                ${d.itemNoList ? `<span class="tag-muted">#${d.itemNoList}</span>` : ""}
+                <span>${d.offerCount}/${cuisineTakeaways.length} places</span>
+                ${showSave ? `<span class="save-hint">Save £${d.spread.toFixed(2)}</span>` : ""}
+                ${d.notes ? `<span class="tag-spice">${d.notes}</span>` : ""}
               </div>
             </div>
           `;
@@ -1698,7 +1776,31 @@
         noticeHtml += `<div class="missing-callout">Minimum delivery order is £${t.minOrder.toFixed(2)}. Add <strong>£${c.shortBy.toFixed(2)}</strong> more (items are £${c.itemsTotal.toFixed(2)}).</div>`;
       }
 
-      const showFeeLines = isDelivery && (c.deliveryFee > 0 || c.serviceFee > 0);
+      const showFeeLines = isDelivery && !c.noDelivery && (c.deliveryFee > 0 || c.serviceFee > 0);
+      const safeSheetKey = t.sheet.replace(/'/g, "\\'");
+      const missingCount = c.missingItems.length;
+
+      // Short row of pills that is always visible; the full set lives in the details
+      const compact = [`<span class="pill ${c.status.isOpen ? 'pill-green' : 'pill-red'}">${c.status.label}</span>`];
+      if (c.noDelivery) {
+        compact.push(`<span class="pill pill-red">No delivery available</span>`);
+      } else if (isDelivery) {
+        if (!c.inRange) {
+          compact.push(`<span class="pill pill-red">Out of range</span>`);
+        } else if (isComplete && !c.meetsMin) {
+          compact.push(`<span class="pill pill-red">Below min £${t.minOrder.toFixed(2)}</span>`);
+        } else {
+          compact.push(`<span class="pill pill-neutral">Delivery ${t.deliveryPrice > 0 ? '£' + t.deliveryPrice.toFixed(2) : 'free'}</span>`);
+        }
+      } else {
+        compact.push(`<span class="pill pill-neutral">Collection</span>`);
+      }
+      if (c.distance !== null) compact.push(`<span class="pill pill-neutral">${c.distance.toFixed(1)} mi</span>`);
+      if (!isComplete) compact.push(`<span class="pill pill-amber">${missingCount} excluded</span>`);
+
+      const summaryLabel = isComplete
+        ? "Breakdown & details"
+        : `Review ${missingCount} missing item${missingCount !== 1 ? 's' : ''}`;
 
       return `
         <div class="total-card ${isWinner ? 'winner' : ''} ${!isComplete ? 'partial' : ''}">
@@ -1715,24 +1817,26 @@
             </div>
           </div>
 
-          <div class="badge-row">
-            <span class="pill ${c.status.isOpen ? 'pill-green' : 'pill-red'}">${c.status.label}</span>
-            ${pills.join("")}
-            ${isComplete
-              ? `<span class="pill pill-neutral">All ${basket.length} items</span>`
-              : `<span class="pill pill-amber">${c.missingItems.length} excluded</span>`
-            }
-            ${c.overrideCount > 0
-              ? `<span class="pill pill-neutral">${c.overrideCount} swapped</span>`
-              : ""
-            }
-          </div>
+          <div class="badge-row">${compact.join("")}</div>
 
-          ${missingNoticeHtml}
-          ${noticeHtml}
+          <details class="breakdown" ${openCards.has(t.sheet) ? 'open' : ''} ontoggle="toggleCard('${safeSheetKey}', this.open)">
+            <summary>${summaryLabel}</summary>
 
-          <details class="breakdown" open>
-            <summary>Itemised breakdown</summary>
+            <div class="badge-row" style="margin:0.25rem 0 0.5rem;">
+              ${pills.join("")}
+              ${isComplete
+                ? `<span class="pill pill-neutral">All ${basket.length} items</span>`
+                : `<span class="pill pill-amber">${missingCount} excluded</span>`
+              }
+              ${c.overrideCount > 0
+                ? `<span class="pill pill-neutral">${c.overrideCount} swapped</span>`
+                : ""
+              }
+            </div>
+
+            ${missingNoticeHtml}
+            ${noticeHtml}
+
             <div class="breakdown-list">
               ${c.lines.map(l => {
                 if (l.matchType === "missing") {
